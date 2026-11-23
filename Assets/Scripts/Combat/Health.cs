@@ -5,10 +5,13 @@
  * Edited: 9/10/2026
  * Edited By: Savio Xavier
  * Edited: 10/20/2026
+ * Edited By: Shelton Joseph
+ * Edited 11/19/2026
  */
 
 using UnityEngine.Events;
 using UnityEngine;
+using System.Runtime.CompilerServices;
 
 public interface IDamageable
 {
@@ -25,6 +28,7 @@ public class Health : MonoBehaviour, IDamageable
     [SerializeField] private UnityEvent onDeath;
     [SerializeField] private UnityEvent<float> onHealthChanged;
 
+    [SerializeField] private Animator medkit;
     private float currentHealth;
     private bool isDead;
 
@@ -78,6 +82,8 @@ public class Health : MonoBehaviour, IDamageable
 
         currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
         onHealthChanged?.Invoke(HealthPercent);
+        medkit.SetTrigger("heal");
+
     }
 
 
