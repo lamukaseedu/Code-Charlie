@@ -1,9 +1,10 @@
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.InputSystem;
-using UnityEngine.Events;
-using TMPro;
 using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class TerminalLogin : MonoBehaviour
 {
@@ -51,21 +52,35 @@ public class TerminalLogin : MonoBehaviour
     [SerializeField] private InputActionReference navigateLoginAction;
     [SerializeField] private InputActionReference submitLoginAction;
 
-
+    private bool loginInteractionActive;
     private bool isLoggingIn;
     private Coroutine failureCoroutine;
 
+    private void Awake()
+    {
+        SetLoginControlsInteractable(false);
+    }
+
     private void OnEnable()
     {
-        navigateLoginAction.action.performed += OnNavigateLogin;
-        submitLoginAction.action.performed += OnSubmitLogin;
+        if (navigateLoginAction != null && navigateLoginAction.action != null)
+            navigateLoginAction.action.performed += OnNavigateLogin;
+
+        if (submitLoginAction != null && submitLoginAction.action != null)
+            submitLoginAction.action.performed += OnSubmitLogin;
     }
 
     private void OnDisable()
     {
-        navigateLoginAction.action.performed -= OnNavigateLogin;
-        submitLoginAction.action.performed -= OnSubmitLogin;
+        if (navigateLoginAction != null && navigateLoginAction.action != null)
+            navigateLoginAction.action.performed -= OnNavigateLogin;
+
+        if (submitLoginAction != null && submitLoginAction.action != null)
+            submitLoginAction.action.performed -= OnSubmitLogin;
+
+        EndLoginInteraction();
     }
+
     private void Start()
     {
         InitializeLoginFields();
@@ -77,23 +92,72 @@ public class TerminalLogin : MonoBehaviour
     {
         if (prefillEmployeeID)
             employeeIDInput.SetTextWithoutNotify(correctEmployeeID);
-        
+
         if (prefillAccessKey)
             accessKeyInput.SetTextWithoutNotify(correctAccessKey);
 
         employeeIDInput.readOnly = lockEmployeeID;
-        accessKeyInput.readOnly = lockAccessKey; 
+        accessKeyInput.readOnly = lockAccessKey;
     }
+
+    public void BeginLoginInteraction()
+    {
+        if (!isActiveAndEnabled || isLoggingIn)
+            return;
+
+        loginInteractionActive = true;
+        SetLoginControlsInteractable(true);
+    }
+
+    public void EndLoginInteraction()
+    {
+        loginInteractionActive = false;
+        SetLoginControlsInteractable(false);
+        ReleaseLoginFocus();
+    }
+
+    private void SetLoginControlsInteractable(bool interactable)
+    {
+        if (employeeIDInput != null)
+            employeeIDInput.interactable = interactable;
+
+        if (accessKeyInput != null)
+            accessKeyInput.interactable = interactable;
+
+        if (loginButton != null)
+            loginButton.interactable = interactable;
+    }
+
+    public void ReleaseLoginFocus()
+    {
+        if (employeeIDInput != null)
+            employeeIDInput.DeactivateInputField();
+
+        if (accessKeyInput != null)
+            accessKeyInput.DeactivateInputField();
+
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null || eventSystem.currentSelectedGameObject == null)
+            return;
+
+        GameObject selected = eventSystem.currentSelectedGameObject;
+        if (selected == employeeIDInput?.gameObject ||
+            selected == accessKeyInput?.gameObject ||
+            selected == loginButton?.gameObject)
+        {
+            eventSystem.SetSelectedGameObject(null);
+        }
+    }
+
     public void AttemptLogin()
     {
-        if (isLoggingIn)
+        if (!loginInteractionActive || isLoggingIn)
             return;
 
         string employeeID = employeeIDInput.text.Trim();
         string accessKey = accessKeyInput.text;
 
-        if (employeeID == correctEmployeeID &&
-            accessKey == correctAccessKey)
+        if (employeeID == correctEmployeeID && accessKey == correctAccessKey)
         {
             if (failureCoroutine != null)
             {
@@ -102,13 +166,10 @@ public class TerminalLogin : MonoBehaviour
             }
 
             isLoggingIn = true;
-
             statusText.text = successMessage;
             loginButtonVisuals.ShowLoginResult(true);
 
-            loginButton.interactable = false;
-            employeeIDInput.interactable = false;
-            accessKeyInput.interactable = false;
+            EndLoginInteraction();
             PlayLoginSound(loginSuccessSound);
             onLoginSuccess?.Invoke();
         }
@@ -123,42 +184,26 @@ public class TerminalLogin : MonoBehaviour
 
     private void OnNavigateLogin(InputAction.CallbackContext context)
     {
-        if (isLoggingIn)
-            return;
-        bool canEditID = !employeeIDInput.readOnly;
-        bool canEditKey = !accessKeyInput.readOnly;
-
-        if (!canEditID && !canEditKey)
+        if (!loginInteractionActive || isLoggingIn)
             return;
 
-        if (canEditID && !canEditKey)
-        {
-            employeeIDInput.Select();
-            employeeIDInput.ActivateInputField();
-            return;
-        }
-        if (!canEditID && canEditKey)
+        bool canEditID = !employeeIDInput.readOnly && employeeIDInput.IsInteractable();
+        bool canEditKey = !accessKeyInput.readOnly && accessKeyInput.IsInteractable();
+
+        if (canEditKey && (!canEditID || employeeIDInput.isFocused))
         {
             accessKeyInput.Select();
             accessKeyInput.ActivateInputField();
-            return;
         }
-        if (employeeIDInput.isFocused)
-        {
-            accessKeyInput.Select();
-            accessKeyInput.ActivateInputField();
-        } else
+        else if (canEditID)
         {
             employeeIDInput.Select();
             employeeIDInput.ActivateInputField();
         }
-            
     }
 
     private void OnSubmitLogin(InputAction.CallbackContext context)
     {
-        if (isLoggingIn)
-            return;
         AttemptLogin();
     }
 

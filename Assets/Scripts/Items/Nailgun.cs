@@ -48,6 +48,8 @@ public class Nailgun : MonoBehaviour, IUsable, IInventoryItem
     private float nextFireTime = 0f;
 
     private InputAction reloadGun;
+    private Coroutine reloadRoutine;
+    private int pendingMagazineCount;
 
     private PlayerInventory playerInventory;
 
@@ -96,7 +98,7 @@ public class Nailgun : MonoBehaviour, IUsable, IInventoryItem
     //Reloads mag by first checking amount needed and if the inventory contains at least 1 to the amount needed insert that ammo from the inventory into the nailgun using PlayerInventory. 
     private void Reload()
     {
-        if (playerInventory == null || nailAmmo == null)
+        if (reloadRoutine != null || playerInventory == null || nailAmmo == null)
             return;
 
         int nailsNeeded = magSize - nailsInMag;
@@ -116,14 +118,15 @@ public class Nailgun : MonoBehaviour, IUsable, IInventoryItem
         // Transfer only the nails needed to top up the magazine.
         if (playerInventory.TryConsumeItem(nailAmmo, nailsToLoad))
         {
-            nailsToLoad += nailsInMag;
+            pendingMagazineCount = nailsInMag + nailsToLoad;
             nailsInMag = 0;
+
+            reloadRoutine = StartCoroutine(ReloadGun());
 
             if (recoilAnimator != null)
                 recoilAnimator.SetTrigger("reload");
 
             GameAudio.PlayOneShot(audioSource, reloadClip);
-            StartCoroutine(ReloadGun(nailsToLoad));
         }
     }
     //Creates a ray facing forward from the first person camera. Any object that the ray hits that is damagable will take damage.
@@ -280,6 +283,11 @@ public class Nailgun : MonoBehaviour, IUsable, IInventoryItem
 
     private void OnDisable()
     {
+        if (reloadRoutine != null)
+        {
+            StopCoroutine(reloadRoutine);
+            FinishReload();
+        }
         Debug.Log(
             $"Nailgun DISABLED | enabled={enabled} | " +
             $"activeSelf={gameObject.activeSelf} | " +
@@ -295,11 +303,18 @@ public class Nailgun : MonoBehaviour, IUsable, IInventoryItem
         }
     }
 
-    IEnumerator ReloadGun(int NailsToLoad)
+    private IEnumerator ReloadGun()
     {
         yield return new WaitForSeconds(1f);
-        nailsInMag += NailsToLoad;
+        FinishReload();
         Debug.Log($"Reloaded! Magazine: {nailsInMag}/{magSize}");
+    }
+
+    private void FinishReload()
+    {
+        nailsInMag = pendingMagazineCount;
+        pendingMagazineCount = 0;
+        reloadRoutine = null;
     }
 
 }

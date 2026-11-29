@@ -161,6 +161,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30e37404dcc5d1a4fa9e7c7a710d6d2d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SlidingDoor
+  doorMode: 0
   door: {fileID: 5167288428144877638}
   speed: 800
   openHeight: 300
@@ -175,6 +176,7 @@ MonoBehaviour:
   keycardAudioSource: {fileID: 7724554134395508618}
   accessDeniedClip: {fileID: 8300000, guid: 4897c42995defe446909f492bc43320d, type: 3}
   unlockedClip: {fileID: 8300000, guid: 61475dca1d8552b4cbf6b126eb5d0d62, type: 3}
+  shutClip: {fileID: 8300000, guid: a106d1cee38acfb4193d43218b913a27, type: 3}
   liftAudioSource: {fileID: 8344244682890282840}
   liftClip: {fileID: 8300000, guid: 3488bcea76eb4814a90cdbdda19f3ec2, type: 3}
   onUnlocked:
