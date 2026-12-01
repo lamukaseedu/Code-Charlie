@@ -3,37 +3,41 @@ using UnityEngine.UI;
 
 public class UISlideshow : MonoBehaviour
 {
-    [SerializeField] private Image displayImage;
-    [SerializeField] private Sprite[] slides;
-    [SerializeField] private float slideDuration = 3f;
+    [Header("UI References")]
+    public Image displayImage;
+
+    [Header("Credits Images")]
+    public Sprite[] creditPages;
 
     private int currentIndex = 0;
-    private float timer = 0f;
 
-    private void OnValidate()
+    void Start()
     {
-        if (displayImage != null && slides != null && slides.Length > 0 && slides[0] != null)
-        {
-            displayImage.sprite = slides[0];
-        }
+        ShowImage();
     }
 
-    private void Start()
+    public void NextImage()
     {
-        if (displayImage == null || slides == null || slides.Length == 0) return;
-        displayImage.sprite = slides[0];
+        currentIndex++;
+
+        if (currentIndex >= creditPages.Length)
+            currentIndex = 0;
+
+        ShowImage();
     }
 
-    private void Update()
+    public void PreviousImage()
     {
-        if (slides == null || slides.Length <= 1) return;
+        currentIndex--;
 
-        timer += Time.deltaTime;
-        if (timer >= slideDuration)
-        {
-            timer = 0f;
-            currentIndex = (currentIndex + 1) % slides.Length;
-            displayImage.sprite = slides[currentIndex];
-        }
+        if (currentIndex < 0)
+            currentIndex = creditPages.Length - 1;
+
+        ShowImage();
+    }
+
+    private void ShowImage()
+    {
+        displayImage.sprite = creditPages[currentIndex];
     }
 }
