@@ -1,6 +1,7 @@
 using System.Collections;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
@@ -16,6 +17,11 @@ public class OpeningCutscene : MonoBehaviour
     [SerializeField] private float transitionWait = 2f;
     [SerializeField] private float blendDuration = 2f;
 
+    [Header("Cutscene Audio")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip wakeUpGrunt;
+    [SerializeField] private AudioClip getUpShuffle;
+
     [SerializeField] private MeshRenderer playerBody;
 
     [SerializeField] private Animator eyeAnimator;
@@ -25,6 +31,10 @@ public class OpeningCutscene : MonoBehaviour
     [SerializeField] private Volume volume;
 
     [SerializeField] private Animator healthBarAnimator;
+
+    [Header("Events")]
+    [Tooltip("Invoked when the cutscene finishes and gameplay has been re-enabled.")]
+    [SerializeField] private UnityEvent onCutsceneEnded = new UnityEvent();
 
     private PlayerMinigameContext player;
 
@@ -40,6 +50,21 @@ public class OpeningCutscene : MonoBehaviour
 
         playerBody.enabled = false;
 
+        float startVignetteIntensity = 0f;
+        float startDOFIntensity = 0f;
+
+        if (volume.profile.TryGet<Vignette>(out vignette))
+        {
+            vignette.intensity.value = 0.5f;
+            startVignetteIntensity = vignette.intensity.value;
+        }
+
+        if (volume.profile.TryGet<DepthOfField>(out DOF))
+        {
+            DOF.focalLength.value = 240;
+            startDOFIntensity = DOF.focalLength.value;
+        }
+
         // Set initial camera priorities
         wakeUpCamera.Priority = 20;
         gameplayCamera.Priority = 10;
@@ -47,27 +72,22 @@ public class OpeningCutscene : MonoBehaviour
         // Wait before opening eyes
         yield return new WaitForSeconds(initialWait);
 
-        // TODO: Play blinking animation here
+        // Blinking animation here and audio
         eyeAnimator.SetTrigger("open");
-        yield return new WaitForSeconds(3.5f);
+        PlayCutsceneSound(wakeUpGrunt);
+
+        yield return new WaitForSeconds(4f);
         yield return new WaitForSeconds(transitionWait);
+
+        PlayCutsceneSound(getUpShuffle);
+        gameplayCamera.Priority = 20;
+        wakeUpCamera.Priority = 10;
 
         // Switch to gameplay camera
         gameplayCamera.Priority = 20;
         wakeUpCamera.Priority = 10;
 
         float elapsedTime = 0f;
-        float startVignetteIntensity = 0f;
-        float startDOFIntensity = 0f;
-
-        if (volume.profile.TryGet<Vignette>(out vignette)) {
-            startVignetteIntensity = vignette.intensity.value;
-        }
-
-        if (volume.profile.TryGet<DepthOfField>(out DOF))
-        {
-            startDOFIntensity = DOF.focalLength.value;
-        }
 
         while (elapsedTime < blendDuration)
         {
@@ -82,6 +102,7 @@ public class OpeningCutscene : MonoBehaviour
 
         // Enable gameplay
         SetGameplayEnabled(true);
+        onCutsceneEnded?.Invoke();
     }
 
     private void SetGameplayEnabled(bool enabled)
@@ -97,6 +118,12 @@ public class OpeningCutscene : MonoBehaviour
     {
         yield return new WaitForSeconds(2.0f);
         healthBarAnimator.enabled = false;
+    }
+
+    private void PlayCutsceneSound(AudioClip clip)
+    {
+        if (audioSource != null && clip != null)
+            GameAudio.PlayOneShot(audioSource, clip);
     }
 }
 

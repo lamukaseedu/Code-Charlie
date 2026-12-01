@@ -5,12 +5,14 @@
 
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 [RequireComponent(typeof(TMP_Text))]
 public class AmmoCounter : MonoBehaviour
 {
     [SerializeField] private PlayerInventory inventory;
     [SerializeField] private TMP_Text ammoText;
+    [SerializeField] private Image nailIcon;
 
     private int lastMagazine = -1;
     private int lastCapacity = -1;
@@ -21,7 +23,12 @@ public class AmmoCounter : MonoBehaviour
         if (ammoText == null)
             ammoText = GetComponent<TMP_Text>();
 
+        if (nailIcon == null)
+            nailIcon = GetComponentInChildren<Image>();
+
+        ammoText.richText = true;
         ammoText.enabled = false;
+        nailIcon.enabled = false;
     }
 
     private void LateUpdate()
@@ -38,6 +45,7 @@ public class AmmoCounter : MonoBehaviour
 
         bool holdingNailgun = nailgun != null && nailgun.isActiveAndEnabled;
         ammoText.enabled = holdingNailgun;
+        nailIcon.enabled = holdingNailgun;
         if (!holdingNailgun)
             return;
 
@@ -47,7 +55,15 @@ public class AmmoCounter : MonoBehaviour
         if (magazine == lastMagazine && capacity == lastCapacity && reserve == lastReserve)
             return;
 
-        ammoText.text = $"Nails: {magazine}/{capacity} ({reserve})";
+        string counter = $"{magazine}/{capacity} ({reserve})";
+        if (magazine == 0)
+        {
+            counter += reserve > 0
+                ? "\n<color=#FFD166><b>PRESS R TO RELOAD</b></color>"
+                : "\n<color=#FF6868><b>OUT OF NAILS</b></color>";
+        }
+
+        ammoText.text = counter;
         lastMagazine = magazine;
         lastCapacity = capacity;
         lastReserve = reserve;
@@ -57,5 +73,7 @@ public class AmmoCounter : MonoBehaviour
     {
         if (ammoText != null)
             ammoText.enabled = false;
+        if (nailIcon != null)
+            nailIcon.enabled = false;
     }
 }

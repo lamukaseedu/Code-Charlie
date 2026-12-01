@@ -7,6 +7,7 @@
 
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using UnityEngine;
 
@@ -30,6 +31,10 @@ public class Pipe : MonoBehaviour, IUsable
 
     [SerializeField] private GameObject effectEmitter;
 
+    [Header("Stamina")]
+    [SerializeField] private float meleeStaminaCost = 0.2f;
+
+    private PlayerStamina playerStamina;
     private PlayerWeaponUpgrades upgrades;
     private AudioSource audioSource;
 
@@ -42,6 +47,7 @@ public class Pipe : MonoBehaviour, IUsable
     private void Awake()
     {
         playerCamera = Camera.main;
+        playerStamina = transform.root.gameObject.GetComponent<PlayerStamina>();
         FindDamageCollider();
         audioSource = GetComponent<AudioSource>();
         if (audioSource != null)
@@ -60,25 +66,26 @@ public class Pipe : MonoBehaviour, IUsable
     public void Use()
     {
         if (!isActiveAndEnabled) return;
-        FindDamageCollider();
-        if (damageCollider == null || !SupportsDamageVolume(damageCollider) ||
-            !damageCollider.transform.IsChildOf(transform) || damageCollider.transform == transform)
-        {
-            Debug.LogWarning("Pipe needs a child Box, Sphere, Capsule, or convex MeshCollider assigned as its damage collider.", this);
-            return;
-        }
-        if (Time.time > nextAttackTime)
-        {
-            if (swingAnimator != null)
+            FindDamageCollider();
+            if (damageCollider == null || !SupportsDamageVolume(damageCollider) ||
+                !damageCollider.transform.IsChildOf(transform) || damageCollider.transform == transform)
             {
-                swingAnimator.SetBool("swingAlternator", swingType);
-                swingAnimator.SetTrigger("swingTrigger");
-                swingType = !swingType;
+                Debug.LogWarning("Pipe needs a child Box, Sphere, Capsule, or convex MeshCollider assigned as its damage collider.", this);
+                return;
             }
-            GameAudio.PlayOneShot(audioSource, swingClip);
-            StartCoroutine(Startup());
-            nextAttackTime = Time.time + attackCooldown;
-        }
+            if (Time.time > nextAttackTime && playerStamina.HasEnoughStamina(meleeStaminaCost))
+            {
+                playerStamina.UseStamina(meleeStaminaCost);
+                if (swingAnimator != null)
+                {
+                    swingAnimator.SetBool("swingAlternator", swingType);
+                    swingAnimator.SetTrigger("swingTrigger");
+                    swingType = !swingType;
+                }
+                GameAudio.PlayOneShot(audioSource, swingClip);
+                StartCoroutine(Startup());
+                nextAttackTime = Time.time + attackCooldown;
+            }
     }
 
     IEnumerator Startup()
@@ -98,6 +105,7 @@ public class Pipe : MonoBehaviour, IUsable
         var damagedTargets = new HashSet<IDamageable>();
         var knockedTargets = new HashSet<IKnockable>();
         bool hitWorld = false;
+        bool hitEnemy = false;
 
         for (int i = 0; i < hits.Length; i++)
         {
@@ -125,6 +133,9 @@ public class Pipe : MonoBehaviour, IUsable
 
             if (damageable != null && damagedTargets.Add(damageable))
             {
+                hitEnemy |= hit.CompareTag("Enemy") ||
+                    (damageable is UnityEngine.Component target && target.CompareTag("Enemy"));
+
                 if (damageable is Health health)
                     health.TakeDamage(hitDamage, gameObject);
                 else
@@ -137,23 +148,22 @@ public class Pipe : MonoBehaviour, IUsable
             }
         }
 
-        if (damagedTargets.Count > 0)
+        if (hitEnemy)
         {
             GameAudio.PlayOneShot(audioSource, hitEnemyClip);
-            if (hits[0].gameObject.tag == "Enemy")
             SpawnImpactEffect(
-             bloodEffectPrefab,
-             effectEmitter.transform.position,
-             -playerCamera.transform.forward
-             );
+                bloodEffectPrefab,
+                effectEmitter.transform.position,
+                -playerCamera.transform.forward
+            );
         }
         else if (hitWorld)
         {
             GameAudio.PlayOneShot(audioSource, hitMetalClip);
             SpawnImpactEffect(
-            sparkEffectPrefab,
-            effectEmitter.transform.position,
-            -playerCamera.transform.forward
+                sparkEffectPrefab,
+                effectEmitter.transform.position,
+                -playerCamera.transform.forward
             );
         }
     }

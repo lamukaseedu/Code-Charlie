@@ -82,6 +82,7 @@ GameObject:
   - component: {fileID: 6602734521407860913}
   - component: {fileID: 8680372299012907552}
   - component: {fileID: 6789653666768907655}
+  - component: {fileID: 2359576581043055602}
   m_Layer: 0
   m_Name: Chuck Sprite
   m_TagString: Untagged
@@ -198,6 +199,30 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &2359576581043055602
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3252153575635975731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 691e1529399eb4545acf519fc167b502, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyFootsteps
+  audioSource: {fileID: 1751815124504838545}
+  footstepClips:
+  - {fileID: 8300000, guid: c35ad1cf211a9a94987eac582f097f5a, type: 3}
+  - {fileID: 8300000, guid: 6554b1e606ebc984db283824b0cf1d44, type: 3}
+  - {fileID: 8300000, guid: 6a97c37988199bf4eba0d67997847969, type: 3}
+  - {fileID: 8300000, guid: 06ec729a863fc254daa775ee214425ef, type: 3}
+  - {fileID: 8300000, guid: 6b748db06aaff4840b10040c71e85a2b, type: 3}
+  - {fileID: 8300000, guid: 9df0e8a8de34756459106f9be43025e5, type: 3}
+  - {fileID: 8300000, guid: 8d272209cda692e4fbee38c536d2703d, type: 3}
+  - {fileID: 8300000, guid: 7415699bb74aa4842826c4dabaf63b0e, type: 3}
+  - {fileID: 8300000, guid: 1fefefb2c4abc474f8f96c66c863a44f, type: 3}
+  footstepClip: {fileID: 0}
 --- !u!1 &8293814990566232284
 GameObject:
   m_ObjectHideFlags: 0
@@ -267,6 +292,11 @@ MonoBehaviour:
   onHealthChanged:
     m_PersistentCalls:
       m_Calls: []
+  damageAudioSource: {fileID: 0}
+  damageGrunts:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
 --- !u!114 &612220121894383219
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -342,6 +372,7 @@ MonoBehaviour:
   patrolRadius: 20
   maxPatrolDistance: 30
   patrolArrivalDistance: 1
+  patrolBlockedTimeout: 3
   alertSearchRadius: 10
   agentTypeID: -1372625422
   areaMask: -1
@@ -349,6 +380,16 @@ MonoBehaviour:
   sampleDistance: 3
   destinationProjectionLimit: 1
   cornerTolerance: 0.3
+  recoverySpeed: 1.5
+  recoveryTeleportDelay: 5
+  recoverySearchDistance: 100
+  enableAvoidance: 1
+  separationDistance: 0.2
+  avoidanceLookAhead: 0.8
+  neighbourDistance: 3
+  separationStrength: 2
+  avoidancePriority: 50
+  chaseSpacingRadius: 1.2
   debugWaypoint: {x: 0, y: 0, z: 0}
   debugHasWaypoint: 0
   debugState: 0
