@@ -9,6 +9,12 @@ using UnityEngine;
 [RequireComponent(typeof(CinemachineBasicMultiChannelPerlin))]
 public class PlayerViewBobbing : MonoBehaviour
 {
+    public event System.Action Stepped;
+
+    [Header("Step Detection")]
+    [Tooltip("Minimum seconds between vertical bob troughs counted as steps.")]
+    [SerializeField, Min(0f)] private float minimumStepInterval = 0.15f;
+
     [SerializeField, Min(0.01f)] private float dampingTime = 0.2f;
 
     [Header("Screen Shake")]
@@ -25,6 +31,12 @@ public class PlayerViewBobbing : MonoBehaviour
     private float bobAmplitude;
     private float bobFrequency;
     private float shakeTimeRemaining;
+    private CinemachineCamera bobCamera;
+    private bool hasBobSample;
+    private bool bobDescending;
+    private float previousBobHeight;
+    private float lastStepTime = float.NegativeInfinity;
+    private int sampledFrame = -1;
 
     // Assign variables
     private void Awake()
@@ -32,8 +44,53 @@ public class PlayerViewBobbing : MonoBehaviour
         controller = GetComponentInParent<CharacterController>();
         noise = GetComponent<CinemachineBasicMultiChannelPerlin>();
         movement = GetComponentInParent<PlayerMovement>();
+        bobCamera = GetComponent<CinemachineCamera>();
         bobAmplitude = noise.AmplitudeGain;
         bobFrequency = noise.FrequencyGain;
+    }
+
+    private void OnEnable()
+    {
+        CinemachineCore.CameraUpdatedEvent.AddListener(OnCameraUpdated);
+    }
+
+    private void OnCameraUpdated(CinemachineBrain brain)
+    {
+        if (bobCamera == null || !brain.IsLiveChild(bobCamera)) return;
+        if (sampledFrame == Time.frameCount) return;
+        sampledFrame = Time.frameCount;
+
+        Vector3 velocity = controller != null ? controller.velocity : Vector3.zero;
+        bool canStep = Time.timeScale > 0f && movement != null && movement.isActiveAndEnabled &&
+            movement.CheckMovement() && controller != null && controller.isGrounded &&
+            new Vector2(velocity.x, velocity.z).sqrMagnitude > 0.01f &&
+            noise != null && noise.IsValid && bobAmplitude > 0.001f && shakeTimeRemaining <= 0f;
+        if (!canStep)
+        {
+            hasBobSample = bobDescending = false;
+            return;
+        }
+
+        // Read the actual camera noise after Cinemachine applies it, rather than run a second timer.
+        CameraState state = bobCamera.State;
+        float height = (Quaternion.Inverse(state.RawOrientation) * state.PositionCorrection).y;
+        if (hasBobSample)
+        {
+            float delta = height - previousBobHeight;
+            if (delta > 0.00001f)
+            {
+                if (bobDescending && Time.time - lastStepTime >= minimumStepInterval)
+                {
+                    lastStepTime = Time.time;
+                    Stepped?.Invoke();
+                }
+                bobDescending = false;
+            }
+            else if (delta < -0.00001f)
+                bobDescending = true;
+        }
+        previousBobHeight = height;
+        hasBobSample = true;
     }
 
     // Select PlayerViewBobbing.ShakeScreen in a Health On Damaged Unity Event.
@@ -84,6 +141,9 @@ public class PlayerViewBobbing : MonoBehaviour
 
     private void OnDisable()
     {
+        CinemachineCore.CameraUpdatedEvent.RemoveListener(OnCameraUpdated);
+        hasBobSample = bobDescending = false;
+        sampledFrame = -1;
         shakeTimeRemaining = 0f;
         bobAmplitude = bobFrequency = 0f;
         amplitudeVelocity = frequencyVelocity = 0f;
