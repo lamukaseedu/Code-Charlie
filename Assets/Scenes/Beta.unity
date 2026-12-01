@@ -228,7 +228,7 @@ PrefabInstance:
       objectReference: {fileID: 253434150}
     - target: {fileID: 1215442146493582850, guid: e1900e8c6ddb93d46b4383d7c83b3f60, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 31.012
+      value: 46.82
       objectReference: {fileID: 0}
     - target: {fileID: 1215442146493582850, guid: e1900e8c6ddb93d46b4383d7c83b3f60, type: 3}
       propertyPath: m_LocalPosition.y
@@ -236,7 +236,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1215442146493582850, guid: e1900e8c6ddb93d46b4383d7c83b3f60, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -6.414
+      value: -44.581
       objectReference: {fileID: 0}
     - target: {fileID: 1215442146493582850, guid: e1900e8c6ddb93d46b4383d7c83b3f60, type: 3}
       propertyPath: m_LocalRotation.w
@@ -6488,20 +6488,36 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: m_Enabled
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.size
-      value: 1
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[1].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[2].m_Mode
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
       objectReference: {fileID: 1999335324}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[1].m_Target
+      value: 
+      objectReference: {fileID: 1105915092}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[2].m_Target
+      value: 
+      objectReference: {fileID: 1999335326}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
@@ -6511,8 +6527,24 @@ PrefabInstance:
       value: PlayOneShot
       objectReference: {fileID: 0}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[1].m_MethodName
+      value: TriggerDialogue
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[2].m_MethodName
+      value: set_enabled
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: UnityEngine.AudioSource, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[1].m_TargetAssemblyTypeName
+      value: DialogueEvent, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[2].m_TargetAssemblyTypeName
+      value: HighlightEventInteractable, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_BoolArgument
@@ -6527,8 +6559,16 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 8300000, guid: ed1ed6c19a90f43408cce1e00b51e3cd, type: 3}
     - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgument
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.AudioClip, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+      propertyPath: onInteract.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     - target: {fileID: 4054366224876867853, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
       propertyPath: m_Layer
@@ -32939,6 +32979,62 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7522e6acd83fb1b41a0f3668600b0609, type: 3}
+--- !u!1 &1105915091
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1105915093}
+  - component: {fileID: 1105915092}
+  m_Layer: 0
+  m_Name: DoorDialogue
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1105915092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1105915091}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a271048287a01a74ea3b100a573198dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueEvent
+  triggerMode: 1
+  speakerNames:
+  - ???
+  dialogueFile: {fileID: 4900000, guid: 7993c9800b75da049a2a6d847bf2b9ce, type: 3}
+  dialogueSystem: {fileID: 622350861}
+  triggerTag: Player
+  eventTriggered: 0
+  movementEnabled: 1
+  autoAdvanceDelay: 2
+  onDialogueEnded:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!4 &1105915093
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1105915091}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 95.634, y: 1.816, z: -46.845}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1114415943
 GameObject:
   m_ObjectHideFlags: 0
@@ -34464,8 +34560,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 60
-  m_fontSizeBase: 60
+  m_fontSize: 50
+  m_fontSizeBase: 50
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -35930,7 +36026,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1308620381}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0.001715}
+  m_LocalPosition: {x: 0, y: 0, z: -0.0008465}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -35938,10 +36034,10 @@ RectTransform:
   - {fileID: 1178026103}
   m_Father: {fileID: 551321425}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -559.86, y: 321.23}
-  m_SizeDelta: {x: 700.31, y: 102}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 400.14, y: -229.60999}
+  m_SizeDelta: {x: 700.3, y: 119.23}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1314942575
 GameObject:
@@ -37489,7 +37585,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1389711708}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0.0010693}
+  m_LocalPosition: {x: 0, y: 0, z: 0.0037856}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -37503,7 +37599,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
-  m_AnchoredPosition: {x: 250.01001, y: 43.731}
+  m_AnchoredPosition: {x: 250.02002, y: -39}
   m_SizeDelta: {x: 500, y: 400}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1389711710
@@ -38463,6 +38559,7 @@ MonoBehaviour:
   proximityColor: {r: 1, g: 0, b: 1, a: 1}
   showOverlay: 1
   showWorldGeometry: 1
+  showBodyRegionGizmos: 1
   showInReleaseBuild: 0
   overlayOffset: {x: 16, y: 16}
   overlayScale: 1
@@ -52618,6 +52715,17 @@ AudioSource:
   m_CorrespondingSourceObject: {fileID: 3536970154331969362, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
   m_PrefabInstance: {fileID: 537155247}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1999335326 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3291106645135162425, guid: e02d3c96ea5478a409d798f9abe0e285, type: 3}
+  m_PrefabInstance: {fileID: 537155247}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3cab9bed4568354f974a6b3886ca6ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HighlightEventInteractable
 --- !u!1001 &2005824905
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -57646,3 +57754,4 @@ SceneRoots:
   - {fileID: 1233399141}
   - {fileID: 1345488114}
   - {fileID: 243968501}
+  - {fileID: 1105915093}
