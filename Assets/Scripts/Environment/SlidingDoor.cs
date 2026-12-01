@@ -9,7 +9,14 @@ using UnityEngine.Events;
 
 public class SlidingDoor : MonoBehaviour, IInteractable
 {
+    private enum DoorMode
+    {
+        Automatic,
+        ManualStartsOpen
+    }
+
     [Header("Door Movement")]
+    [SerializeField] private DoorMode doorMode;
     [SerializeField] private Transform door;
     [SerializeField] private float speed = 200f;
     [SerializeField] private float openHeight = 300f;
@@ -36,6 +43,16 @@ public class SlidingDoor : MonoBehaviour, IInteractable
     [Tooltip("Optional transparent or additive highlight material. Extra material slots draw over the mesh's last submesh.")]
     [SerializeField] private Material hoverMaterial;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource keycardAudioSource;
+    [SerializeField] private AudioClip accessDeniedClip;
+    [SerializeField] private AudioClip unlockedClip;
+    [Tooltip("Plays through the Keycard Audio Source when a manual door starts closing from fully open.")]
+    [SerializeField] private AudioClip shutClip;
+    [Tooltip("Use a dedicated AudioSource for the lift sound. The clip plays once when the door opens from fully closed.")]
+    [SerializeField] private AudioSource liftAudioSource;
+    [SerializeField] private AudioClip liftClip;
+
     [Header("Events")]
     [Tooltip("Invoked when a keycard in the player's inventory unlocks this door for one opening cycle.")]
     [SerializeField] private UnityEvent onUnlocked = new UnityEvent();
@@ -43,6 +60,7 @@ public class SlidingDoor : MonoBehaviour, IInteractable
     private readonly HashSet<Collider> occupants = new HashSet<Collider>();
     private bool unlocked;
     private bool openedSinceUnlock;
+    private bool manualDoorOpen = true;
     private Vector3 closedPosition;
     private Vector3 openPosition;
     private bool isHovered;
@@ -66,17 +84,27 @@ public class SlidingDoor : MonoBehaviour, IInteractable
 
     public int Id => id;
     public bool IsUnlocked => id == 0 || unlocked;
-    public string InteractionPrompt => IsUnlocked ? string.Empty : interactionPrompt;
+    public string InteractionPrompt => CanUseKeycard ? interactionPrompt : string.Empty;
+
+    private bool IsManual => doorMode == DoorMode.ManualStartsOpen;
+    private bool CanUseKeycard => !IsManual && !IsUnlocked;
 
     void Start()
     {
         closedPosition = door.localPosition;
         openPosition = closedPosition + new Vector3(0, openHeight, 0);
+
+        if (IsManual)
+            door.localPosition = openPosition;
+
         RefreshDoorwayObstacle();
     }
 
     void OnTriggerEnter(Collider other)
     {
+        if (IsManual)
+            return;
+
         // Track enemies even while locked: occupancy never grants access, but keeps an unlocked door open.
         GameObject actor = other.attachedRigidbody != null ? other.attachedRigidbody.gameObject : other.gameObject;
         if (other.CompareTag("Player") || other.CompareTag("Enemy") ||
@@ -111,7 +139,7 @@ public class SlidingDoor : MonoBehaviour, IInteractable
 
     private void RefreshHighlight()
     {
-        bool highlighted = isHovered && isActiveAndEnabled && !IsUnlocked;
+        bool highlighted = isHovered && isActiveAndEnabled && CanUseKeycard;
         Color highlightColor = cannotUnlockColor;
         if (highlighted)
         {
@@ -199,9 +227,31 @@ public class SlidingDoor : MonoBehaviour, IInteractable
             Destroy(hoverMaterialInstance);
     }
 
+    public void ShutDoor()
+    {
+        if (!IsManual || !manualDoorOpen)
+            return;
+
+        manualDoorOpen = false;
+        if (door.localPosition.Equals(openPosition))
+            PlayDoorSound(shutClip);
+    }
+
+    public void OpenDoor()
+    {
+        if (IsManual)
+            manualDoorOpen = true;
+    }
+
+    private void RefreshInteractionFeedback()
+    {
+        RefreshHighlight();
+        FindFirstObjectByType<PlayerInteraction>()?.RefreshPrompt(this);
+    }
+
     public void Interact()
     {
-        if (IsUnlocked)
+        if (!CanUseKeycard)
             return;
 
         PlayerInventory inventory = FindFirstObjectByType<PlayerInventory>();
@@ -210,21 +260,35 @@ public class SlidingDoor : MonoBehaviour, IInteractable
 
     public bool TryUnlock(PlayerInventory inventory)
     {
-        if (!isActiveAndEnabled || IsUnlocked || inventory == null ||
-            !inventory.isActiveAndEnabled || inventory.IsOpen || !inventory.HasKeycard(id))
+        if (!isActiveAndEnabled || !CanUseKeycard)
             return false;
+
+        if (inventory != null && (!inventory.isActiveAndEnabled || inventory.IsOpen))
+            return false;
+
+        if (inventory == null || !inventory.HasKeycard(id))
+        {
+            PlayDoorSound(accessDeniedClip);
+            return false;
+        }
 
         // Block repeated or reentrant use until this opening cycle is complete.
         unlocked = true;
         openedSinceUnlock = false;
-        RefreshHighlight();
-        FindFirstObjectByType<PlayerInteraction>()?.RefreshPrompt(this);
+        RefreshInteractionFeedback();
+        PlayDoorSound(unlockedClip);
         onUnlocked?.Invoke();
         return true;
     }
 
     void Update()
     {
+        if (IsManual)
+        {
+            MoveDoor(manualDoorOpen, playLiftAudio: false);
+            return;
+        }
+
         // Destroyed or disabled colliders may not send OnTriggerExit.
         occupants.RemoveWhere(occupant => occupant == null || !occupant.enabled ||
             !occupant.gameObject.activeInHierarchy);
@@ -233,9 +297,7 @@ public class SlidingDoor : MonoBehaviour, IInteractable
         if (shouldOpen && unlocked)
             openedSinceUnlock = true;
 
-        Vector3 doorPosition = shouldOpen ? openPosition : closedPosition;
-        door.localPosition = Vector3.MoveTowards(door.localPosition, doorPosition, speed * Time.deltaTime);
-        RefreshDoorwayObstacle();
+        MoveDoor(shouldOpen, playLiftAudio: true);
 
         // Consume keycard access after everyone leaves and the door finishes closing.
         if (unlocked && openedSinceUnlock && occupants.Count == 0 &&
@@ -246,6 +308,34 @@ public class SlidingDoor : MonoBehaviour, IInteractable
             FindFirstObjectByType<PlayerInteraction>()?.RefreshPrompt(this);
         }
         RefreshHighlight();
+    }
+
+    private void MoveDoor(bool shouldOpen, bool playLiftAudio)
+    {
+        Vector3 previousPosition = door.localPosition;
+        Vector3 doorPosition = shouldOpen ? openPosition : closedPosition;
+        door.localPosition = Vector3.MoveTowards(previousPosition, doorPosition, speed * Time.deltaTime);
+
+        bool moved = !door.localPosition.Equals(previousPosition);
+        if (playLiftAudio && shouldOpen && moved && previousPosition.Equals(closedPosition))
+            PlayLiftAudio();
+
+        RefreshDoorwayObstacle();
+    }
+
+    private void PlayDoorSound(AudioClip clip)
+    {
+        if (clip != null && keycardAudioSource != null && keycardAudioSource.isActiveAndEnabled)
+            keycardAudioSource.PlayOneShot(clip);
+    }
+
+    private void PlayLiftAudio()
+    {
+        if (liftClip != null && liftAudioSource != null &&
+            liftAudioSource.isActiveAndEnabled && !liftAudioSource.isPlaying)
+        {
+            liftAudioSource.PlayOneShot(liftClip);
+        }
     }
 
     private void RefreshDoorwayObstacle()
