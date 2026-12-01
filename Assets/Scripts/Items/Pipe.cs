@@ -7,6 +7,7 @@
 
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using UnityEngine;
 
@@ -104,6 +105,7 @@ public class Pipe : MonoBehaviour, IUsable
         var damagedTargets = new HashSet<IDamageable>();
         var knockedTargets = new HashSet<IKnockable>();
         bool hitWorld = false;
+        bool hitEnemy = false;
 
         for (int i = 0; i < hits.Length; i++)
         {
@@ -131,6 +133,9 @@ public class Pipe : MonoBehaviour, IUsable
 
             if (damageable != null && damagedTargets.Add(damageable))
             {
+                hitEnemy |= hit.CompareTag("Enemy") ||
+                    (damageable is UnityEngine.Component target && target.CompareTag("Enemy"));
+
                 if (damageable is Health health)
                     health.TakeDamage(hitDamage, gameObject);
                 else
@@ -143,23 +148,22 @@ public class Pipe : MonoBehaviour, IUsable
             }
         }
 
-        if (damagedTargets.Count > 0)
+        if (hitEnemy)
         {
             GameAudio.PlayOneShot(audioSource, hitEnemyClip);
-            if (hits[0].gameObject.tag == "Enemy")
             SpawnImpactEffect(
-             bloodEffectPrefab,
-             effectEmitter.transform.position,
-             -playerCamera.transform.forward
-             );
+                bloodEffectPrefab,
+                effectEmitter.transform.position,
+                -playerCamera.transform.forward
+            );
         }
         else if (hitWorld)
         {
             GameAudio.PlayOneShot(audioSource, hitMetalClip);
             SpawnImpactEffect(
-            sparkEffectPrefab,
-            effectEmitter.transform.position,
-            -playerCamera.transform.forward
+                sparkEffectPrefab,
+                effectEmitter.transform.position,
+                -playerCamera.transform.forward
             );
         }
     }

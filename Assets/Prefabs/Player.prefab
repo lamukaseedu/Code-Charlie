@@ -2274,6 +2274,7 @@ GameObject:
   - component: {fileID: 5046642806766613564}
   - component: {fileID: 6948410032190588168}
   - component: {fileID: 1206356388441947793}
+  - component: {fileID: 8100000000000000501}
   - component: {fileID: 7373337877637413112}
   - component: {fileID: 795099615577554345}
   - component: {fileID: 4214510847209800167}
@@ -4437,3 +4438,25 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8100000000000000501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4543756621194945030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2d5b8f4e91a460ea1b7d5096ac83f20, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerVisibilityTargets
+  head: {fileID: 0}
+  torso: {fileID: 0}
+  legs: {fileID: 0}
+  controller: {fileID: 3077178942325623481}
+  headHeight: 0.4
+  torsoHeight: 0
+  legsHeight: -0.35
+  headLocalPosition: {x: 0, y: 0.8, z: 0}
+  torsoLocalPosition: {x: 0, y: 0, z: 0}
+  legsLocalPosition: {x: 0, y: -0.7, z: 0}
