@@ -26,6 +26,7 @@ public class AmmoCounter : MonoBehaviour
         if (nailIcon == null)
             nailIcon = GetComponentInChildren<Image>();
 
+        ammoText.richText = true;
         ammoText.enabled = false;
         nailIcon.enabled = false;
     }
@@ -54,7 +55,15 @@ public class AmmoCounter : MonoBehaviour
         if (magazine == lastMagazine && capacity == lastCapacity && reserve == lastReserve)
             return;
 
-        ammoText.text = $"    {magazine}/{capacity} ({reserve})";
+        string counter = $"{magazine}/{capacity} ({reserve})";
+        if (magazine == 0)
+        {
+            counter += reserve > 0
+                ? "\n<color=#FFD166><b>PRESS R TO RELOAD</b></color>"
+                : "\n<color=#FF6868><b>OUT OF NAILS</b></color>";
+        }
+
+        ammoText.text = counter;
         lastMagazine = magazine;
         lastCapacity = capacity;
         lastReserve = reserve;

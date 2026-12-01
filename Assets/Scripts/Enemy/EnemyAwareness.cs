@@ -1,10 +1,12 @@
 using System;
 using UnityEngine;
 
-// Sensing and memory only. EnemyMovement remains the sole physical motor.
+// Decides what Lester notices and remembers. EnemyMovement handles walking and turning.
+// Unaware = not alerted, Alert = suspicious, Active = player confirmed.
 public class EnemyAwareness : MonoBehaviour
 {
     public enum AwarenessState { Unaware, Alert, Active }
+    public enum BodyRegionVisibility { Missing, OutsideVision, Obstructed, Visible }
     [Tooltip("Player to sense. If unassigned, finds the object tagged Player on Awake.")]
     [SerializeField] private Transform player;
     [Header("Hearing")]
@@ -26,6 +28,8 @@ public class EnemyAwareness : MonoBehaviour
     [Tooltip("Suspicion points lost per second after the decay delay. An Alert enemy returns to Unaware at zero.")]
     [Min(0f)] public float suspicionDecayPerSecond = 5f;
     [Header("Vision")]
+    [Tooltip("Distinct head, torso and legs regions that must be visible together. Also gates close presence suspicion, independently of the vision cone.")]
+    [Range(1, 3)] public int requiredVisibleRegions = 2;
     [Tooltip("Maximum distance of the main vision cone in world units.")]
     [Min(0.01f)] public float visionRange = 12f;
     [Tooltip("Full horizontal angle of the main vision cone in degrees, centered on the enemy's forward direction.")]
@@ -38,7 +42,7 @@ public class EnemyAwareness : MonoBehaviour
     public LayerMask obstacleMask = Physics.DefaultRaycastLayers;
     [Tooltip("World-space vertical offset above the enemy's position where sight rays start.")]
     public float eyeHeight = 1.2f;
-    [Tooltip("World-space vertical offset above the player's position where sight rays aim.")]
+    [Tooltip("Legacy debug endpoint offset. Body-region targets now determine visibility.")]
     public float targetHeight = 1f;
     [Tooltip("Seconds of visibility needed for full recognition while Unaware, before distance and angle slow recognition.")]
     [Min(0.01f)] public float unawareRecognitionTime = 1f;
@@ -57,7 +61,7 @@ public class EnemyAwareness : MonoBehaviour
     [Tooltip("Seconds an Active enemy can lose sight of the player before returning to Alert and investigating the last known position.")]
     [Min(0f)] public float lostSightTime = 3f;
     [Header("Proximity (suspicion, never visual recognition)")]
-    [Tooltip("Distance in world units within which a player with an unobstructed sight ray raises suspicion, regardless of vision cone angles.")]
+    [Tooltip("Distance in world units within which enough unobstructed body regions raise suspicion, regardless of vision cone angles. A single exposed region cannot bypass the required count.")]
     [Min(0f)] public float proximityRadius = 2.5f;
     [Tooltip("Suspicion points gained per second from player proximity while Unaware.")]
     [Min(0f)] public float unawareProximityPerSecond = 40f;
@@ -74,9 +78,9 @@ public class EnemyAwareness : MonoBehaviour
     [SerializeField] private float visualRecognition;
     [Tooltip("Runtime seconds since an Active enemy last saw the player. Resets when sight is regained or Alert is entered.")]
     [SerializeField] private float lostSightElapsed;
-    [Tooltip("Whether the player is currently inside either vision cone with an unobstructed sight ray.")]
+    [Tooltip("Whether enough distinct body regions are simultaneously inside either vision cone and unobstructed.")]
     [SerializeField] private bool hasLineOfSightToPlayer;
-    [Tooltip("Whether the player is currently within the proximity radius with an unobstructed sight ray.")]
+    [Tooltip("Whether enough distinct body regions are nearby and unobstructed, independently of vision cone angles.")]
     [SerializeField] private bool hasProximityAwareness;
     [Tooltip("Whether an investigation or pursuit waypoint is currently assigned.")]
     [SerializeField] private bool hasWaypoint;
@@ -102,6 +106,19 @@ public class EnemyAwareness : MonoBehaviour
     public float VisualRecognition => visualRecognition;
     public float LostSightElapsed => lostSightElapsed;
     public bool HasLineOfSightToPlayer => hasLineOfSightToPlayer;
+    public int VisibleRegionCount { get; private set; }
+    public int RequiredVisibleRegions => Mathf.Clamp(requiredVisibleRegions, 1, 3);
+    public BodyRegionVisibility GetRegionVisibility(PlayerVisibilityTargets.BodyRegion region)
+    {
+        int index = (int)region;
+        return index >= 0 && index < 3 ? regionVisibility[index] : BodyRegionVisibility.Missing;
+    }
+    public bool TryGetRegionPosition(PlayerVisibilityTargets.BodyRegion region, out Vector3 position)
+    {
+        int index = (int)region;
+        position = index >= 0 && index < 3 ? regionPositions[index] : Vector3.zero;
+        return index >= 0 && index < 3 && hasRegionPosition[index];
+    }
     // Debug ray endpoint only; movement consumes remembered CurrentWaypoint.
     public Vector3 VisionTargetPosition => player != null ? player.position + Vector3.up * targetHeight : lastKnownPlayerPosition;
     public bool HasProximityAwareness => hasProximityAwareness;
@@ -126,6 +143,13 @@ public class EnemyAwareness : MonoBehaviour
     private Health health;
     private Transform cachedMovementPlayer;
     private PlayerMovement playerMovement;
+    private Transform cachedVisibilityPlayer;
+    private PlayerVisibilityTargets visibilityTargets;
+    private CharacterController visibilityController;
+    private readonly RaycastHit[] sightHits = new RaycastHit[32];
+    private readonly BodyRegionVisibility[] regionVisibility = new BodyRegionVisibility[3];
+    private readonly Vector3[] regionPositions = new Vector3[3];
+    private readonly bool[] hasRegionPosition = new bool[3];
 
     private void Awake()
     {
@@ -142,6 +166,7 @@ public class EnemyAwareness : MonoBehaviour
     }
     private void OnEnable()
     {
+        // Start listening for sounds and damage; OnDisable stops these notifications.
         NoiseEmitter.NoiseProduced += HearNoise;
         if (health != null) health.DamagedBy += OnDamagedBy;
     }
@@ -149,7 +174,7 @@ public class EnemyAwareness : MonoBehaviour
     {
         NoiseEmitter.NoiseProduced -= HearNoise;
         if (health != null) health.DamagedBy -= OnDamagedBy;
-        hasLineOfSightToPlayer = hasProximityAwareness = false;
+        ResetVisibility();
     }
 
     private void OnDamagedBy(GameObject source)
@@ -179,29 +204,10 @@ public class EnemyAwareness : MonoBehaviour
     }
     private void Update()
     {
+        // Each frame, check visibility before updating recognition, memory, and suspicion.
         float dt = Time.deltaTime;
         currentTargetSignificance = GetTargetSignificance();
-        hasLineOfSightToPlayer = false;
-        hasProximityAwareness = false;
-        float distance = 0f;
-        float angle = 0f;
-        float recognitionWeight = 0f;
-        if (player != null)
-        {
-            Vector3 delta = player.position - transform.position;
-            Vector3 horizontal = Vector3.ProjectOnPlane(delta, Vector3.up);
-            distance = delta.magnitude;
-            angle = Vector3.Angle(Vector3.ProjectOnPlane(transform.forward, Vector3.up), horizontal);
-            bool inLongCone = distance <= visionRange && angle <= fieldOfView * 0.5f;
-            bool inShortCone = shortVisionRange > 0f && distance <= shortVisionRange && angle <= shortFieldOfView * 0.5f;
-            bool inCone = inLongCone || inShortCone;
-            if (inLongCone) recognitionWeight = GetRecognitionWeight(distance, angle, visionRange, fieldOfView);
-            if (inShortCone) recognitionWeight = Mathf.Max(recognitionWeight, GetRecognitionWeight(distance, angle, shortVisionRange, shortFieldOfView));
-            bool close = delta.sqrMagnitude <= proximityRadius * proximityRadius;
-            bool clear = (inCone || close) && HasClearView();
-            hasLineOfSightToPlayer = inCone && clear;
-            hasProximityAwareness = close && clear;
-        }
+        float recognitionWeight = EvaluateBodyVisibility();
         if (state == AwarenessState.Active)
         {
             if (hasLineOfSightToPlayer)
@@ -213,6 +219,7 @@ public class EnemyAwareness : MonoBehaviour
             }
             else
             {
+                // Keep the last seen destination while the lost-sight timer runs.
                 visualRecognition = Mathf.MoveTowards(visualRecognition, 0f, recognitionDecayPerSecond * dt);
                 lostSightElapsed += dt;
                 if (lostSightElapsed >= lostSightTime)
@@ -234,6 +241,7 @@ public class EnemyAwareness : MonoBehaviour
             }
             float crouchMultiplier = playerMovement != null && playerMovement.IsCrouching
                 ? Mathf.Clamp01(crouchingRecognitionMultiplier) : 1f;
+            // Enough visible regions lets recognition build; 1 means fully recognized.
             float duration = state == AwarenessState.Unaware ? unawareRecognitionTime : alertRecognitionTime;
             visualRecognition = Mathf.Clamp01(visualRecognition + dt / Mathf.Max(0.01f, duration) * recognitionWeight * crouchMultiplier);
             if (visualRecognition >= 1f)
@@ -246,6 +254,7 @@ public class EnemyAwareness : MonoBehaviour
             }
             if (visualRecognition >= glimpseThreshold)
             {
+                // Partly filled recognition starts an investigation before a confirmed chase.
                 if (state == AwarenessState.Unaware) EnterAlert(initialAlertSuspicion);
                 RememberTarget(player.position, 100f);
                 SetWaypoint(player.position);
@@ -264,6 +273,7 @@ public class EnemyAwareness : MonoBehaviour
                 SetWaypoint(player.position);
             }
         }
+        // After a quiet period, suspicion fades and Lester can return to patrol.
         float delay = state == AwarenessState.Unaware ? unawareDecayDelay : alertDecayDelay;
         if (Time.time - lastStimulusTime >= delay)
         {
@@ -287,6 +297,7 @@ public class EnemyAwareness : MonoBehaviour
     }
     public void HearNoise(NoiseEmitter.NoiseEvent noise)
     {
+        // Sounds can raise suspicion even behind cover, but cannot confirm the player visually.
         if (!isActiveAndEnabled || state == AwarenessState.Active) return;
         if (noise.Source != null && (noise.Source.transform == transform ||
             noise.Source.transform.IsChildOf(transform))) return;
@@ -335,21 +346,98 @@ public class EnemyAwareness : MonoBehaviour
     }
     private float GetRecognitionWeight(float distance, float angle, float range, float coneAngle)
     {
+        // Inspector settings can make distant players and cone-edge glimpses harder to recognize.
         float distanceWeight = Mathf.Lerp(1f, farRecognitionMultiplier, Mathf.Clamp01(distance / Mathf.Max(0.01f, range)));
         float angleWeight = Mathf.Lerp(1f, edgeRecognitionMultiplier, Mathf.Clamp01(angle / Mathf.Max(0.01f, coneAngle * 0.5f)));
         return distanceWeight * angleWeight;
     }
-    private bool HasClearView()
+    private void ResetVisibility()
     {
+        hasLineOfSightToPlayer = hasProximityAwareness = false;
+        VisibleRegionCount = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            regionVisibility[i] = BodyRegionVisibility.Missing;
+            hasRegionPosition[i] = false;
+            regionPositions[i] = Vector3.zero;
+        }
+    }
+    private float EvaluateBodyVisibility()
+    {
+        // Start fresh: a head seen earlier cannot combine with legs seen now.
+        ResetVisibility();
+        if (player == null) return 0f;
+        if (cachedVisibilityPlayer != player)
+        {
+            cachedVisibilityPlayer = player;
+            visibilityTargets = player.GetComponentInParent<PlayerVisibilityTargets>();
+            visibilityController = player.GetComponentInParent<CharacterController>();
+        }
         Vector3 origin = transform.position + Vector3.up * eyeHeight;
-        Vector3 delta = player.position + Vector3.up * targetHeight - origin;
+        Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+        int nearbyRegions = 0;
+        float recognitionWeight = 0f;
+        // Check head, torso, and legs separately in this same frame.
+        for (int i = 0; i < 3; i++)
+        {
+            var region = (PlayerVisibilityTargets.BodyRegion)i;
+            Vector3 point;
+            bool available = visibilityTargets != null
+                ? visibilityTargets.TryGetPosition(region, out point)
+                : PlayerVisibilityTargets.TryGetFallbackPosition(player, visibilityController, region, out point);
+            if (!available) continue;
+            // Misconfigured duplicate points are one target, not multiple distinct body regions.
+            bool duplicate = false;
+            for (int previous = 0; previous < i; previous++)
+                if (hasRegionPosition[previous] && (regionPositions[previous] - point).sqrMagnitude < 0.000001f)
+                    duplicate = true;
+            if (duplicate) continue;
+            regionPositions[i] = point;
+            hasRegionPosition[i] = true;
+            Vector3 delta = point - transform.position;
+            float distance = delta.magnitude;
+            float angle = Vector3.Angle(forward, Vector3.ProjectOnPlane(delta, Vector3.up));
+            // For vision, each point must fit the main cone or the close-range cone.
+            bool inLongCone = distance <= visionRange && angle <= fieldOfView * 0.5f;
+            bool inShortCone = shortVisionRange > 0f && distance <= shortVisionRange && angle <= shortFieldOfView * 0.5f;
+            bool inCone = inLongCone || inShortCone;
+            bool close = proximityRadius > 0f && distance <= proximityRadius;
+            regionVisibility[i] = BodyRegionVisibility.OutsideVision;
+            if (!inCone && !close) continue;
+            bool clear = HasClearView(origin, point);
+            if (close && clear) nearbyRegions++;
+            if (!inCone) continue;
+            regionVisibility[i] = clear ? BodyRegionVisibility.Visible : BodyRegionVisibility.Obstructed;
+            if (!clear) continue;
+            VisibleRegionCount++;
+            float weight = inLongCone ? GetRecognitionWeight(distance, angle, visionRange, fieldOfView) : 0f;
+            if (inShortCone) weight = Mathf.Max(weight, GetRecognitionWeight(distance, angle, shortVisionRange, shortFieldOfView));
+            recognitionWeight += weight;
+        }
+        // By default, two of the three regions must pass together to count as visible.
+        hasLineOfSightToPlayer = VisibleRegionCount >= RequiredVisibleRegions;
+        // Nearby presence uses the same required count, even behind Lester; it adds suspicion only.
+        hasProximityAwareness = nearbyRegions >= RequiredVisibleRegions;
+        return VisibleRegionCount > 0 ? recognitionWeight / VisibleRegionCount : 0f;
+    }
+    private bool HasClearView(Vector3 origin, Vector3 point)
+    {
+        // A raycast is an invisible line from Lester's eyes to a body point, checking for cover.
+        Vector3 delta = point - origin;
         float distance = delta.magnitude;
         if (distance <= 0.001f) return true;
-        // Ignore self colliders even if environment layers overlap the enemy layer.
-        foreach (RaycastHit hit in Physics.RaycastAll(origin, delta / distance, distance, obstacleMask, QueryTriggerInteraction.Ignore))
+        int count = Physics.RaycastNonAlloc(origin, delta / distance, sightHits, distance,
+            obstacleMask, QueryTriggerInteraction.Ignore);
+        // If the hit list fills up, assume blocked because a wall might be missing from the list.
+        if (count == sightHits.Length) return false;
+        Transform playerRoot = visibilityTargets != null ? visibilityTargets.transform :
+            visibilityController != null ? visibilityController.transform : player;
+        for (int i = 0; i < count; i++)
         {
-            if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
-            if (hit.transform == player || hit.transform.IsChildOf(player)) continue;
+            Transform hit = sightHits[i].transform;
+            // Lester's body and the player's body should not count as walls.
+            if (hit == transform || hit.IsChildOf(transform)) continue;
+            if (hit == playerRoot || hit.IsChildOf(playerRoot)) continue;
             return false;
         }
         return true;
@@ -375,6 +463,7 @@ public class EnemyAwareness : MonoBehaviour
     }
     private void SetWaypoint(Vector3 position)
     {
+        // Save a destination for EnemyMovement; this does not move Lester directly.
         bool changed = !hasWaypoint || (currentWaypoint - position).sqrMagnitude > 0.000001f;
         currentWaypoint = position;
         hasWaypoint = true;

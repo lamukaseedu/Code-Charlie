@@ -1669,11 +1669,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 965d8bcfc020751488afe78137b82d5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerGun
-  damage: 8
+  damage: 10
   range: 100
   layersToIgnore:
     serializedVersion: 2
-    m_Bits: 1024
+    m_Bits: 1280
   fireRate: 0.5
   nailAmmo: {fileID: 11400000, guid: 8956422968aaa0d4ca969c40c0e32a81, type: 2}
   magSize: 10
@@ -1684,6 +1684,8 @@ MonoBehaviour:
   bulletTrailPrefab: {fileID: 4744646803173004771, guid: bd69c8c48c9996946ac1772a121228cf, type: 3}
   recoilAnimator: {fileID: -7411376943870167884}
   fireClip: {fileID: 8300000, guid: 0ddb7cc4b4eeae642876bfa39f11edb7, type: 3}
+  reloadClip: {fileID: 8300000, guid: 3faf3224e26f45943996706a410bfc65, type: 3}
+  emptyFireClip: {fileID: 8300000, guid: a57a4882ae8deb343bd593b9b28d44b4, type: 3}
   sparkEffectPrefab: {fileID: 9143030449425629203, guid: 447c73bbb27eb83469a105a8c18702b6, type: 3}
   bloodEffectPrefab: {fileID: 5133453454851848158, guid: eb576617aaf96b04bbfb21520f33acfe, type: 3}
 --- !u!95 &-7411376943870167884
@@ -1724,6 +1726,8 @@ MonoBehaviour:
   quantity: 1
   highlightRenderers: []
   highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  useHoverMaterial: 0
+  hoverMaterial: {fileID: 0}
   interactionPrompt: PRESS E TO PICK UP NAILGUN
   onHover:
     m_PersistentCalls:
