@@ -1,7 +1,8 @@
 using UnityEngine;
 
 //Author Gabriel[gameplay design]
-// Read-only diagnostics: awareness and movement retain all gameplay ownership.
+// Shows what Lester's other scripts are doing: a Game-view panel and lines in the level.
+// This display only reads results; switching it off does not change his decisions.
 [RequireComponent(typeof(EnemyAwareness))]
 public class EnemyDebugVisualizer : MonoBehaviour
 {
@@ -18,6 +19,8 @@ public class EnemyDebugVisualizer : MonoBehaviour
     [Header("Debugger display")]
     public bool showOverlay = true;
     public bool showWorldGeometry = true;
+    [Tooltip("Scene-view rays during Play: green visible, red obstructed, yellow outside vision. Reads cached sensing results only.")]
+    public bool showBodyRegionGizmos = true;
     [Tooltip("Normally diagnostics are visible only in the Editor and Development Builds.")]
     public bool showInReleaseBuild = false;
     [Tooltip("Offset inward from the upper-right screen corner. Increase Y to stack multiple enemy panels.")]
@@ -43,6 +46,8 @@ public class EnemyDebugVisualizer : MonoBehaviour
     private string sightLabel = "Sight: blocked / outside cone";
     private string proximityLabel = "Proximity: no nearby presence";
     private string lostSightLabel = "Lost sight: inactive";
+    private string bodyRegionsLabel = "Head: Not Visible\nTorso: Not Visible\nLegs: Not Visible";
+    private string regionCountLabel = "Visible regions: 0/3 | Required: 2/3";
     private float unawareMeter, alertMeter, recognitionMeter, lostSightMeter;
     private Color stateColor;
     private bool RuntimeVisible => showRuntime && (Application.isEditor || Debug.isDebugBuild || showInReleaseBuild)
@@ -50,6 +55,7 @@ public class EnemyDebugVisualizer : MonoBehaviour
 
     private void Awake()
     {
+        // Prepare the drawing objects once so they can be reused during play.
         awareness = GetComponent<EnemyAwareness>();
         movement = GetComponent<EnemyMovement>();
         Shader shader = Shader.Find("Sprites/Default");
@@ -92,6 +98,7 @@ public class EnemyDebugVisualizer : MonoBehaviour
 
     private void LateUpdate()
     {
+        // Update the display after this frame's awareness checks have finished.
         bool visible = RuntimeVisible;
         SetVisible(visible && showWorldGeometry);
         if (!visible) return;
@@ -135,6 +142,7 @@ public class EnemyDebugVisualizer : MonoBehaviour
 
     private void ReadDiagnostics()
     {
+        // Copy the current results into readable labels and progress bars.
         var state = awareness.State;
         stateLabel = state.ToString().ToUpperInvariant();
         stateColor = state == EnemyAwareness.AwarenessState.Active ? new Color(1f, 0.35f, 0.3f) :
@@ -142,7 +150,12 @@ public class EnemyDebugVisualizer : MonoBehaviour
         unawareMeter = Mathf.Clamp01(awareness.UnawareSuspicion / 100f);
         alertMeter = Mathf.Clamp01(awareness.AlertSuspicion / 100f);
         recognitionMeter = Mathf.Clamp01(awareness.VisualRecognition);
-        sightLabel = awareness.HasLineOfSightToPlayer ? "Sight: clear (recognition still required)" : "Sight: blocked / outside cone";
+        // "Yes" means enough regions are visible; recognition may still be building.
+        sightLabel = awareness.HasLineOfSightToPlayer ? "Player visually detected: Yes" : "Player visually detected: No";
+        bodyRegionsLabel = "Head: " + RegionLabel(PlayerVisibilityTargets.BodyRegion.Head) +
+            "\nTorso: " + RegionLabel(PlayerVisibilityTargets.BodyRegion.Torso) +
+            "\nLegs: " + RegionLabel(PlayerVisibilityTargets.BodyRegion.Legs);
+        regionCountLabel = "Visible regions: " + awareness.VisibleRegionCount + "/3 | Required: " + awareness.RequiredVisibleRegions + "/3";
         proximityLabel = awareness.HasProximityAwareness ? "Proximity: nearby presence (suspicion only)" : "Proximity: no nearby presence";
         lostSightMeter = 0f;
         lostSightLabel = "Lost sight: inactive";
@@ -179,12 +192,45 @@ public class EnemyDebugVisualizer : MonoBehaviour
 
     private static string Position(Vector3 p) { return "(" + p.x.ToString("F1") + ", " + p.y.ToString("F1") + ", " + p.z.ToString("F1") + ")"; }
 
+    private string RegionLabel(PlayerVisibilityTargets.BodyRegion region)
+    {
+        switch (awareness.GetRegionVisibility(region))
+        {
+            case EnemyAwareness.BodyRegionVisibility.Visible: return "Visible";
+            case EnemyAwareness.BodyRegionVisibility.Obstructed: return "Not Visible (obstructed)";
+            case EnemyAwareness.BodyRegionVisibility.OutsideVision: return "Not Visible (outside vision)";
+            default: return "Not Visible (missing / invalid point)";
+        }
+    }
+
+    private void OnDrawGizmos()
+    {
+        // Gizmos are Unity's debug drawings. These rays use the saved visibility checks.
+        if (!Application.isPlaying || !isActiveAndEnabled || !RuntimeVisible || !showWorldGeometry || !showBodyRegionGizmos) return;
+        Color previous = Gizmos.color;
+        Vector3 origin = transform.position + Vector3.up * awareness.eyeHeight;
+        for (int i = 0; i < 3; i++)
+        {
+            var region = (PlayerVisibilityTargets.BodyRegion)i;
+            if (!awareness.TryGetRegionPosition(region, out Vector3 point)) continue;
+            var visibility = awareness.GetRegionVisibility(region);
+            if (visibility == EnemyAwareness.BodyRegionVisibility.Missing) continue;
+            // Green = visible, red = blocked, yellow = outside vision range or angle.
+            Gizmos.color = visibility == EnemyAwareness.BodyRegionVisibility.Visible ? Color.green :
+                visibility == EnemyAwareness.BodyRegionVisibility.Obstructed ? Color.red : Color.yellow;
+            Gizmos.DrawLine(origin, point);
+            Gizmos.DrawWireSphere(point, 0.06f);
+        }
+        Gizmos.color = previous;
+    }
+
     private void OnGUI()
     {
         // Labels and rectangles only: never consume gameplay mouse/keyboard input.
         if (!isActiveAndEnabled || !RuntimeVisible || !showOverlay || Event.current.type != EventType.Repaint) return;
         EnsureStyles();
-        const float width = 370f, height = 540f;
+        // Shrink the panel when needed so it fits a smaller Game window.
+        const float width = 370f, height = 650f;
         float scale = Mathf.Min(Mathf.Clamp(overlayScale, 0.6f, 2f),
             Mathf.Min(Screen.width / (width + 16f), Screen.height / (height + 16f)));
         if (scale <= 0f) return;
@@ -208,16 +254,19 @@ public class EnemyDebugVisualizer : MonoBehaviour
             Fill(new Rect(16, 241, 338 * lostSightMeter, 5), stateColor);
             Label(new Rect(16, 257, 338, 20), sightLabel, textStyle, Color.white);
             Label(new Rect(16, 280, 338, 20), proximityLabel, smallStyle, Color.white);
-            Label(new Rect(16, 310, 338, 60), noiseLabel, smallStyle, Color.white);
-            Label(new Rect(16, 380, 338, 35), destinationLabel, textStyle, Color.white);
-            Label(new Rect(16, 417, 338, 38), navigationLabel, smallStyle, Color.white);
-            Label(new Rect(16, 464, 338, 18), "WORLD GUIDE", smallStyle, Color.gray);
-            Legend(16, 486, "Hearing / noise", hearingColor);
-            Legend(190, 486, "Vision", fovColor);
-            Legend(16, 503, "Close vision", shortFovColor);
-            Legend(190, 503, "Proximity", proximityColor);
-            Legend(16, 520, "Path", pathColor);
-            Legend(190, 520, "Destination", destinationColor);
+            Label(new Rect(16, 306, 338, 60), bodyRegionsLabel, smallStyle, Color.white);
+            Label(new Rect(16, 368, 338, 20), regionCountLabel, smallStyle, Color.white);
+            Label(new Rect(16, 391, 338, 20), "Body rays: green visible / red blocked / yellow outside", smallStyle, Color.gray);
+            Label(new Rect(16, 420, 338, 60), noiseLabel, smallStyle, Color.white);
+            Label(new Rect(16, 490, 338, 35), destinationLabel, textStyle, Color.white);
+            Label(new Rect(16, 527, 338, 38), navigationLabel, smallStyle, Color.white);
+            Label(new Rect(16, 574, 338, 18), "WORLD GUIDE", smallStyle, Color.gray);
+            Legend(16, 596, "Hearing / noise", hearingColor);
+            Legend(190, 596, "Vision", fovColor);
+            Legend(16, 613, "Close vision", shortFovColor);
+            Legend(190, 613, "Proximity", proximityColor);
+            Legend(16, 630, "Path", pathColor);
+            Legend(190, 630, "Destination", destinationColor);
         }
         finally { GUI.matrix = oldMatrix; GUI.color = oldColor; }
     }
@@ -285,6 +334,7 @@ public class EnemyDebugVisualizer : MonoBehaviour
     private void OnDisable() { SetVisible(false); }
     private void OnDestroy()
     {
+        // Remove the temporary drawings when this debugger is removed.
         if (lines != null) foreach (LineRenderer line in lines) if (line != null) Destroy(line.gameObject);
         if (lineMat != null) Destroy(lineMat);
     }
