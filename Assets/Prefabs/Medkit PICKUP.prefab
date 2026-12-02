@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 6990207164373180682}
   - component: {fileID: 6373013027372215564}
   - component: {fileID: 589565046137318583}
+  - component: {fileID: 2434504700648726342}
   m_Layer: 10
   m_Name: Medkit PICKUP
   m_TagString: Untagged
@@ -72,7 +73,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 5561349426305759274, guid: 3a007ddd877b8db4a99a4297c3a482fe, type: 3}
+  - {fileID: 2100000, guid: 5af6e2e3a4bddd14b9f1fa6a8cfeb342, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -287,7 +288,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: e4b34f2b46dbf5745bb32f18d0ec810c, type: 3}
   - {fileID: 8300000, guid: ef4d16366d68c2248867c2a3be772091, type: 3}
   minimumImpactSpeed: 3
-  impactCooldown: 0.25
+  impactCooldown: 1
   spatialBlend: 1
   minDistance: 1
   maxDistance: 20
@@ -312,3 +313,19 @@ MonoBehaviour:
   m_IgnoreFromBuild: 1
   m_ApplyToChildren: 1
   m_AffectedAgents: ffffffff
+--- !u!114 &2434504700648726342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7806775692022079246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53b708fef3aa8ca42b7ba339c0590c30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemPickupGlow
+  glowPrefab: {fileID: 4357597849098911804, guid: f71eafa0ea962564087c636290e48bb0, type: 3}
+  localOffset: {x: 0, y: 0, z: 0}
+  localRotation: {x: 0, y: 0, z: 0}
+  localScale: {x: 1, y: 1, z: 1}
