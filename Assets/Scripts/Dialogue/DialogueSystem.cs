@@ -1,54 +1,72 @@
-using UnityEngine;
-using TMPro;
 using System.Collections;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
-using UnityEngine.UI;
-using UnityEngine.UIElements;
+using TMPro;
+using UnityEngine;
 using UnityEngine.InputSystem;
-using Unity.VisualScripting;
 
 public class DialogueSystem : MonoBehaviour
 {
     [SerializeField] private string playerName = "Charlie";
     [SerializeField] private TMP_Text textBox;
     [SerializeField] private GameObject player;
+
+    public struct LineVoice
+    {
+        public AudioSource Source;
+        public AudioClip Clip;
+    }
+
     private sealed class DialogueRequest
     {
         public List<List<string>> Lines;
+        public List<LineVoice> Voices;
         public System.Action OnCompleted;
         public float AutoAdvanceDelay;
         public bool MovementEnabled;
     }
 
-    private readonly Queue<DialogueRequest> dialogueQueue = new Queue<DialogueRequest>();
+    private readonly Queue<DialogueRequest> dialogueQueue = new();
+
+    private DialogueRequest currentDialogue;
+    private AudioSource activeVoiceSource;
     private bool isPlayingDialogue;
+
     private const float ScrollDelay = 0.08f;
     private WaitForSeconds promptWaitTime = new WaitForSeconds(1f);
+
     private InputAction advanceDialogueAction;
     private bool enabledAdvanceDialogueAction;
 
     private void Awake()
     {
-        advanceDialogueAction = InputSystem.actions.FindAction("UI/AdvanceDialogue", true);
+        advanceDialogueAction = InputSystem.actions.FindAction(
+            "UI/AdvanceDialogue", true
+        );
     }
 
     private void OnEnable()
     {
         enabledAdvanceDialogueAction = !advanceDialogueAction.enabled;
         advanceDialogueAction.Enable();
+
         StartQueuedDialogue();
     }
 
     private void OnDisable()
     {
         StopAllCoroutines();
+        StopVoice();
+
         dialogueQueue.Clear();
+        currentDialogue = null;
+
         if (isPlayingDialogue)
         {
             isPlayingDialogue = false;
+
             if (textBox != null)
                 textBox.text = "";
+
             SetPlayerMovement(true);
         }
 
@@ -56,10 +74,34 @@ public class DialogueSystem : MonoBehaviour
             advanceDialogueAction.Disable();
     }
 
+    // Plays the audio clip assigned to the current dialogue line.
+    private void PlayVoice(LineVoice voice)
+    {
+        StopVoice();
+
+        if (voice.Source == null || voice.Clip == null)
+            return;
+
+        activeVoiceSource = voice.Source;
+        activeVoiceSource.clip = voice.Clip;
+        activeVoiceSource.Play();
+    }
+
+    // Stops the currently playing dialogue audio.
+    private void StopVoice()
+    {
+        if (activeVoiceSource != null)
+            activeVoiceSource.Stop();
+
+        activeVoiceSource = null;
+    }
+
     IEnumerator ScrollText(string line)
     {
         Debug.Log(line);
+
         int character = 0;
+
         while (character < line.Length)
         {
             textBox.text += line[character];
@@ -67,11 +109,14 @@ public class DialogueSystem : MonoBehaviour
 
             // Check input every frame, including between character reveals.
             float elapsed = 0f;
+
             while (elapsed < ScrollDelay)
             {
-                if (Time.timeScale > 0f && advanceDialogueAction.WasPressedThisFrame())
+                if (Time.timeScale > 0f &&
+                    advanceDialogueAction.WasPressedThisFrame())
                 {
                     textBox.text += line.Substring(character);
+
                     // Consume this frame so revealing the text cannot also advance it.
                     yield return null;
                     yield break;
@@ -87,17 +132,22 @@ public class DialogueSystem : MonoBehaviour
     {
         string speaker = dialogueLine[0];
         string line = dialogueLine[1];
-        
+
         textBox.text = speaker;
+
         yield return StartCoroutine(ScrollText(line));
 
         if (autoAdvanceDelay > 0f)
         {
             float elapsed = 0f;
+
             while (elapsed < autoAdvanceDelay)
             {
-                if (Time.timeScale > 0f && advanceDialogueAction.WasPressedThisFrame())
+                if (Time.timeScale > 0f &&
+                    advanceDialogueAction.WasPressedThisFrame())
+                {
                     break;
+                }
 
                 elapsed += Time.deltaTime;
                 yield return null;
@@ -106,8 +156,12 @@ public class DialogueSystem : MonoBehaviour
         else
         {
             yield return promptWaitTime;
-            textBox.text += $"   (Press {advanceDialogueAction.GetBindingDisplayString()} to Continue)";
-            while (!advanceDialogueAction.WasPressedThisFrame())
+
+            textBox.text +=
+                $"   (Press {advanceDialogueAction.GetBindingDisplayString()} to Continue)";
+
+            while (Time.timeScale <= 0f ||
+                   !advanceDialogueAction.WasPressedThisFrame())
             {
                 yield return null;
             }
@@ -118,9 +172,13 @@ public class DialogueSystem : MonoBehaviour
 
     private void StartQueuedDialogue()
     {
-        if (isPlayingDialogue || dialogueQueue.Count == 0 || !isActiveAndEnabled)
+        if (isPlayingDialogue ||
+            dialogueQueue.Count == 0 ||
+            !isActiveAndEnabled)
+        {
             return;
-        
+        }
+
         isPlayingDialogue = true;
         StartCoroutine(ProcessDialogueQueue());
     }
@@ -130,11 +188,28 @@ public class DialogueSystem : MonoBehaviour
         while (dialogueQueue.Count > 0)
         {
             DialogueRequest request = dialogueQueue.Dequeue();
-            SetPlayerMovement(request.MovementEnabled);
-            foreach (List<string> line in request.Lines)
-                yield return ReadLine(line, request.AutoAdvanceDelay);
+            currentDialogue = request;
 
+            SetPlayerMovement(request.MovementEnabled);
+
+            for (int i = 0; i < request.Lines.Count; i++)
+            {
+                // Play the audio associated with this dialogue line.
+                if (request.Voices != null && i < request.Voices.Count)
+                    PlayVoice(request.Voices[i]);
+
+                yield return ReadLine(
+                    request.Lines[i],
+                    request.AutoAdvanceDelay
+                );
+
+                // Stop the previous speaker before advancing.
+                StopVoice();
+            }
+
+            currentDialogue = null;
             SetPlayerMovement(true);
+
             try
             {
                 request.OnCompleted?.Invoke();
@@ -151,6 +226,46 @@ public class DialogueSystem : MonoBehaviour
         isPlayingDialogue = false;
     }
 
+    // Cancels a specific active or queued dialogue.
+    public void StopDialogue(System.Action onCompleted)
+    {
+        if (onCompleted == null)
+            return;
+
+        // Remove matching requests from the queue.
+        int queuedCount = dialogueQueue.Count;
+
+        for (int i = 0; i < queuedCount; i++)
+        {
+            DialogueRequest request = dialogueQueue.Dequeue();
+
+            if (request.OnCompleted != onCompleted)
+                dialogueQueue.Enqueue(request);
+        }
+
+        // Check whether this dialogue is currently playing.
+        if (currentDialogue == null ||
+            currentDialogue.OnCompleted != onCompleted)
+        {
+            return;
+        }
+
+        // Stop text scrolling, automatic advancement, and voice audio.
+        StopAllCoroutines();
+        StopVoice();
+
+        currentDialogue = null;
+        isPlayingDialogue = false;
+
+        if (textBox != null)
+            textBox.text = "";
+
+        SetPlayerMovement(true);
+
+        // Continue processing any other queued dialogue.
+        StartQueuedDialogue();
+    }
+
     // Select this method in a Unity Event and enter the player's dialogue text.
     public void StartPlayerDialogue(string text)
     {
@@ -165,30 +280,63 @@ public class DialogueSystem : MonoBehaviour
         StartDialogue(script, null);
     }
 
-    public void StartDialogue(List<List<string>> script, System.Action onCompleted)
+    public void StartDialogue(
+        List<List<string>> script,
+        System.Action onCompleted)
     {
         StartDialogue(script, onCompleted, 0f);
     }
 
-    public void StartDialogue(List<List<string>> script, System.Action onCompleted, float autoAdvanceDelay)
+    public void StartDialogue(
+        List<List<string>> script,
+        System.Action onCompleted,
+        float autoAdvanceDelay)
     {
         StartDialogue(script, onCompleted, autoAdvanceDelay, true);
     }
 
-    public void StartDialogue(List<List<string>> script, System.Action onCompleted, float autoAdvanceDelay, bool movementEnabled)
+    public void StartDialogue(
+        List<List<string>> script,
+        System.Action onCompleted,
+        float autoAdvanceDelay,
+        bool movementEnabled)
+    {
+        StartDialogue(
+            script,
+            onCompleted,
+            autoAdvanceDelay,
+            movementEnabled,
+            null
+        );
+    }
+
+    public void StartDialogue(
+        List<List<string>> script,
+        System.Action onCompleted,
+        float autoAdvanceDelay,
+        bool movementEnabled,
+        List<LineVoice> voices)
     {
         if (script == null || script.Count == 0)
         {
             Debug.LogWarning("Cannot queue an empty dialogue script.", this);
             return;
         }
-        
+
         List<List<string>> lines = new List<List<string>>(script.Count);
+
         foreach (List<string> line in script)
         {
-            if (line == null || line.Count < 2 || line[0] == null || line[1] == null)
+            if (line == null ||
+                line.Count < 2 ||
+                line[0] == null ||
+                line[1] == null)
             {
-                Debug.LogWarning("Each dialogue line must contain a speaker and text.", this);
+                Debug.LogWarning(
+                    "Each dialogue line must contain a speaker and text.",
+                    this
+                );
+
                 return;
             }
 
@@ -198,19 +346,26 @@ public class DialogueSystem : MonoBehaviour
         dialogueQueue.Enqueue(new DialogueRequest
         {
             Lines = lines,
+            Voices = voices != null ? new List<LineVoice>(voices) : null,
             OnCompleted = onCompleted,
             AutoAdvanceDelay = Mathf.Max(0f, autoAdvanceDelay),
             MovementEnabled = movementEnabled
         });
+
         StartQueuedDialogue();
     }
+
     public string GetPlayerName()
     {
         return playerName;
     }
+
     public void SetPlayerMovement(bool state)
     {
-        if (player != null && player.TryGetComponent(out PlayerMovement movement))
+        if (player != null &&
+            player.TryGetComponent(out PlayerMovement movement))
+        {
             movement.SetMovementEnabled(state);
+        }
     }
 }
