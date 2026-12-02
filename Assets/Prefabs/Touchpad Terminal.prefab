@@ -18244,6 +18244,9 @@ MonoBehaviour:
   lockEmployeeID: 0
   prefillAccessKey: 0
   lockAccessKey: 0
+  audioSource: {fileID: 0}
+  loginSuccessSound: {fileID: 0}
+  loginFailureSound: {fileID: 0}
   defaultMessage: LOGIN
   successMessage: ACCESS GRANTED
   failureMessage: ACCESS DENIED
@@ -24153,6 +24156,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: -6.293
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 84d55cd9244b1ae4ea22d0b58b7f3df6, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: d75f0a6bd4de4664f9da386a59f23f37, type: 2}
     - target: {fileID: 919132149155446097, guid: 84d55cd9244b1ae4ea22d0b58b7f3df6, type: 3}
       propertyPath: m_Name
       value: TouchpadTerminal
