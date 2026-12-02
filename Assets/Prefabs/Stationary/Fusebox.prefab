@@ -122,6 +122,7 @@ Transform:
   m_Children:
   - {fileID: 4580713562585404402}
   - {fileID: 656420529055326067}
+  - {fileID: 8498446234037429002}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 180, z: 90}
 --- !u!65 &5939898060857764071
@@ -235,3 +236,69 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1001 &7367529226769843971
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 7266689949617226973}
+    m_Modifications:
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.4691289
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.1331
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.0031
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.0007
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3423854312506485251, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+      propertyPath: m_Name
+      value: FuseboxPipe
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+--- !u!4 &8498446234037429002 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1427134339008848905, guid: b83e4bdcb75dad94fb600a7f8cf92af1, type: 3}
+  m_PrefabInstance: {fileID: 7367529226769843971}
+  m_PrefabAsset: {fileID: 0}
