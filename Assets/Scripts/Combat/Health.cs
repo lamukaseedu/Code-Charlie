@@ -12,6 +12,7 @@
 using UnityEngine.Events;
 using UnityEngine;
 using System.Runtime.CompilerServices;
+using System.Collections;
 
 public interface IDamageable
 {
@@ -82,8 +83,16 @@ public class Health : MonoBehaviour, IDamageable
 
         currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
         onHealthChanged?.Invoke(HealthPercent);
-        medkit.SetTrigger("heal");
+        if (medkit != null)
+        {
+            medkit.SetTrigger("heal");
+        }
+        StartCoroutine(HealCooldown());
+    }
 
+    private IEnumerator HealCooldown()
+    {
+        yield return new WaitForSeconds(1.5f);
     }
 
 

@@ -3,6 +3,7 @@
  * Created: 8/30/2026
  */
 
+using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -29,5 +30,31 @@ public class PlayerFlashlight : MonoBehaviour
         {
             flashlight.enabled = !flashlight.enabled;
         }
+    }
+
+    public void ShutOff()
+    {
+        if (flashlight.enabled)
+        {
+            StartCoroutine(FlickerOff());
+        }
+    }
+
+    private IEnumerator FlickerOff()
+    {
+        flashlight.enabled = false;
+        yield return new WaitForSeconds(0.2f);
+        flashlight.enabled = true;
+        yield return new WaitForSeconds(0.2f);
+        flashlight.enabled = false;
+        yield return new WaitForSeconds(0.1f);
+        flashlight.enabled = true;
+        yield return new WaitForSeconds(0.1f);
+        flashlight.enabled = false;
+        yield return new WaitForSeconds(0.1f);
+        flashlight.enabled = true;
+        yield return new WaitForSeconds(0.1f);
+        flashlight.enabled = false;
+
     }
 }
