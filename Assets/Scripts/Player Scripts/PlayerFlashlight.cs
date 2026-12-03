@@ -13,6 +13,7 @@ public class PlayerFlashlight : MonoBehaviour
 
     private InputAction flashlightAction;
     private bool minigameLocked;
+    private bool wasOnBeforeMinigame;
 
 
 
@@ -29,10 +30,14 @@ public class PlayerFlashlight : MonoBehaviour
 
     public void SetMinigameLocked(bool locked)
     {
-        minigameLocked = locked;
+        if (minigameLocked == locked)
+            return;
 
         if (locked)
-            flashlight.enabled = false;
+            wasOnBeforeMinigame = flashlight.enabled;
+
+        minigameLocked = locked;
+        flashlight.enabled = !locked && wasOnBeforeMinigame;
     }
 
     private void Update()

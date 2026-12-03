@@ -73,6 +73,8 @@ public class MinigameInteractable : MonoBehaviour, IInteractable
     private bool[] originalTriggerStates;
     private bool exitSubscribed;
     private PlayerFlashlight playerFlashlight;
+    private Health playerHealth;
+    private bool exitRequestedByDamage;
 
     private void Awake()
     {
@@ -138,6 +140,7 @@ public class MinigameInteractable : MonoBehaviour, IInteractable
     private void OnDisable()
     {
         UnsubscribeFromExit();
+        UnsubscribeFromPlayerDamage();
         SetHighlighted(false);
         if (player != null)
             player.SetMinigameActive(this, false);
@@ -201,6 +204,10 @@ public class MinigameInteractable : MonoBehaviour, IInteractable
     private IEnumerator EnterRoutine()
     {
         IsTransitioning = true;
+        exitRequestedByDamage = false;
+        playerHealth = player.Input.GetComponent<Health>();
+        if (playerHealth != null)
+            playerHealth.OnDamaged?.AddListener(OnPlayerDamaged);
         playerFlashlight = player.Input.GetComponentInChildren<PlayerFlashlight>(true);
         playerFlashlight?.SetMinigameLocked(true);
         if (!allowInteractionsWhileActive)
@@ -252,12 +259,17 @@ public class MinigameInteractable : MonoBehaviour, IInteractable
         player.SetMinigameActive(this, true);
 
         onInteractableEntered?.Invoke();
+
+        // A hit during the camera blend must not leave the player in the minigame.
+        if (exitRequestedByDamage)
+            ExitInteractable();
     }
 
     // Handles exiting the minigame.
     private IEnumerator ExitRoutine()
     {
         IsTransitioning = true;
+        UnsubscribeFromPlayerDamage();
 
         onInteractableExited?.Invoke();
 
@@ -307,6 +319,19 @@ public class MinigameInteractable : MonoBehaviour, IInteractable
         {
             player.Interaction?.RefreshTarget();
         }
+    }
+
+    private void OnPlayerDamaged()
+    {
+        exitRequestedByDamage = true;
+        ExitInteractable();
+    }
+
+    private void UnsubscribeFromPlayerDamage()
+    {
+        if (playerHealth != null)
+            playerHealth.OnDamaged?.RemoveListener(OnPlayerDamaged);
+        playerHealth = null;
     }
 
     private void OnExitInput(InputAction.CallbackContext context)

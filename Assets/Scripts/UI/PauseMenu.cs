@@ -25,6 +25,9 @@ public class PauseMenu : MonoBehaviour
     private CursorLockMode cursorLockBeforePause;
     private bool cursorVisibilityBeforePause;
     private bool isPaused;
+    private Canvas pauseCanvasRoot;
+    private RenderMode canvasRenderModeBeforePause;
+    private int canvasSortOrderBeforePause;
 
     private void Awake()
     {
@@ -40,6 +43,8 @@ public class PauseMenu : MonoBehaviour
                 pauseRaycaster = pauseCanvas.GetComponent<GraphicRaycaster>();
         }
         if (pauseRaycaster != null) pauseRaycaster.enabled = false;
+        if (pauseRaycaster != null)
+            pauseCanvasRoot = pauseRaycaster.GetComponent<Canvas>()?.rootCanvas;
     }
 
     private void Start()
@@ -111,6 +116,22 @@ public class PauseMenu : MonoBehaviour
         if (paused && isPaused) return;
         bool wasPaused = isPaused;
         isPaused = paused;
+        if (pauseCanvasRoot != null)
+        {
+            if (paused)
+            {
+                canvasRenderModeBeforePause = pauseCanvasRoot.renderMode;
+                canvasSortOrderBeforePause = pauseCanvasRoot.sortingOrder;
+                // World-space terminal canvases must render beneath the pause menu.
+                pauseCanvasRoot.renderMode = RenderMode.ScreenSpaceOverlay;
+                pauseCanvasRoot.sortingOrder = short.MaxValue;
+            }
+            else if (wasPaused)
+            {
+                pauseCanvasRoot.renderMode = canvasRenderModeBeforePause;
+                pauseCanvasRoot.sortingOrder = canvasSortOrderBeforePause;
+            }
+        }
         Time.timeScale = paused ? 0f : 1f;
         if (pauseRaycaster != null) pauseRaycaster.enabled = paused;
 
