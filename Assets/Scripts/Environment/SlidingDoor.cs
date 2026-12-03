@@ -30,7 +30,7 @@ public class SlidingDoor : MonoBehaviour, IInteractable
     [SerializeField] private float fuseLiftDuration = 2f;
 
     [Header("Enemy Navigation")]
-    [Tooltip("Optional stationary obstacle covering the doorway. Enabled until the door is fully open. Exclude the moving door panel from the NavMesh bake.")]
+    [Tooltip("Obstacle covering the doorway. Auto-found on the door panel when unassigned. Enabled until fully open. Exclude the moving door panel from the NavMesh bake.")]
     [SerializeField] private NavMeshObstacle doorwayObstacle;
 
     [Header("Keycard Lock")]
@@ -121,8 +121,15 @@ public class SlidingDoor : MonoBehaviour, IInteractable
     {
         manualDoorOpen = doorMode == DoorMode.ManualStartsOpen;
 
+        if (doorwayObstacle == null && door != null)
+            doorwayObstacle = door.GetComponentInChildren<NavMeshObstacle>(true);
+
         if (doorwayObstacle != null)
+        {
             doorwayObstacle.carving = true;
+            // Panel-mounted obstacles must update their cut while the door moves.
+            doorwayObstacle.carveOnlyStationary = false;
+        }
 
         if (highlightRenderers == null || highlightRenderers.Length == 0)
         {

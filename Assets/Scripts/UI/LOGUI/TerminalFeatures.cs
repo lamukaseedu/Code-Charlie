@@ -8,6 +8,9 @@ public class TerminalFeatures : MonoBehaviour
     [Header("Circuit UI")]
     [SerializeField] private GameObject circuitButton;
     [SerializeField] private GameObject circuitsPanel;
+    [SerializeField] private GameObject loginPage;
+    [SerializeField] private GameObject loginLogo;
+    [SerializeField] private GameObject mainPage;
 
     [Header("Circuit Controller")]
     [SerializeField] private CircuitPuzzleManager circuitPuzzleManager;
@@ -19,6 +22,24 @@ public class TerminalFeatures : MonoBehaviour
 
         if (circuitsPanel != null)
             circuitsPanel.SetActive(false);
+
+        if (hasCircuitMinigame)
+        {
+            TerminalLogin login = GetComponent<TerminalLogin>();
+            if (login != null)
+            {
+                login.EndLoginInteraction();
+                login.enabled = false;
+            }
+
+            if (loginPage != null)
+                loginPage.SetActive(false);
+            if (loginLogo != null)
+                loginLogo.SetActive(false);
+
+            ShowPageImmediately(mainPage);
+            OpenCircuitMinigame();
+        }
     }
 
 
@@ -27,10 +48,29 @@ public class TerminalFeatures : MonoBehaviour
         if (!hasCircuitMinigame || circuitsPanel == null)
             return;
 
-        circuitsPanel.SetActive(true);
+        ShowPageImmediately(circuitsPanel);
 
         if (circuitPuzzleManager != null)
             circuitPuzzleManager.RefreshBeamOnOpen();
+    }
+
+    private static void ShowPageImmediately(GameObject page)
+    {
+        if (page == null) return;
+        page.SetActive(true);
+
+        // Login transitions must not animate the bypassed page back to invisible.
+        Animator animator = page.GetComponent<Animator>();
+        if (animator != null)
+            animator.enabled = false;
+
+        CanvasGroup group = page.GetComponent<CanvasGroup>();
+        if (group != null)
+        {
+            group.alpha = 1f;
+            group.interactable = true;
+            group.blocksRaycasts = true;
+        }
     }
 
 

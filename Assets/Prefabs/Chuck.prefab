@@ -292,6 +292,7 @@ MonoBehaviour:
   onHealthChanged:
     m_PersistentCalls:
       m_Calls: []
+  medkit: {fileID: 0}
   damageAudioSource: {fileID: 0}
   damageGrunts:
   - {fileID: 0}
@@ -368,6 +369,8 @@ MonoBehaviour:
   stopDistance: 0.2
   acceleration: 10
   turnSpeed: 540
+  collisionTurnSpeed: 90
+  collisionSpinDeceleration: 720
   patrolSpeed: 2
   patrolRadius: 20
   maxPatrolDistance: 30
@@ -421,6 +424,7 @@ MonoBehaviour:
   proximityColor: {r: 1, g: 0, b: 1, a: 1}
   showOverlay: 1
   showWorldGeometry: 1
+  showBodyRegionGizmos: 1
   showInReleaseBuild: 0
   overlayOffset: {x: 16, y: 16}
   overlayScale: 1
@@ -470,13 +474,14 @@ MonoBehaviour:
   unawareDecayDelay: 2
   alertDecayDelay: 5
   suspicionDecayPerSecond: 5
+  requiredVisibleRegions: 2
   visionRange: 20
   fieldOfView: 120
   shortVisionRange: 4
   shortFieldOfView: 240
   obstacleMask:
     serializedVersion: 2
-    m_Bits: 4083
+    m_Bits: 3955
   eyeHeight: 1
   targetHeight: 1
   unawareRecognitionTime: 1.5
@@ -622,6 +627,11 @@ MonoBehaviour:
   damageClips:
   - {fileID: 8300000, guid: a745f12eb48c7994abae65c984c5e02a, type: 3}
   - {fileID: 8300000, guid: 5fbdf54b83422b94da1b0bf289c03891, type: 3}
+  spottedClips:
+  - {fileID: 8300000, guid: 0d88b94b202407b45997b4bee44f3241, type: 3}
+  - {fileID: 8300000, guid: d3fbd4c1049ede348a20c64d89be6817, type: 3}
+  - {fileID: 8300000, guid: b71046dcc3e188b46881672acf5cc7a1, type: 3}
+  globalSpottedCooldown: 10
   spatialBlend: 1
   minDistance: 1
   maxDistance: 20

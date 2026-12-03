@@ -17,6 +17,8 @@ public class TriggerCutscene : MonoBehaviour
 
     private bool hasTriggered;
     private bool isPlaying;
+    private PlayerMovement playerMovement;
+    private bool movementWasEnabled;
     private readonly Dictionary<Canvas, bool> canvasStates = new Dictionary<Canvas, bool>();
     private readonly Dictionary<PauseMenu, bool> pauseStates = new Dictionary<PauseMenu, bool>();
 
@@ -36,6 +38,12 @@ public class TriggerCutscene : MonoBehaviour
         hasTriggered = true;
         isPlaying = true;
         HideUIAndDisablePausing();
+        playerMovement = other.GetComponentInParent<PlayerMovement>();
+        if (playerMovement != null)
+        {
+            movementWasEnabled = playerMovement.enabled;
+            playerMovement.enabled = false;
+        }
         if (flashlight != null)
             flashlight.ShutOff();
 
@@ -104,6 +112,11 @@ public class TriggerCutscene : MonoBehaviour
     private void RestoreState()
     {
         isPlaying = false;
+        if (playerMovement != null)
+        {
+            playerMovement.enabled = movementWasEnabled;
+            playerMovement = null;
+        }
         if (videoCutscene != null)
             videoCutscene.Finished -= FinishCutscene;
         if (timeline != null)

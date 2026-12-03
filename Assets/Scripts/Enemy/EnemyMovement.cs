@@ -18,6 +18,10 @@ public class EnemyMovement : MonoBehaviour
     [Header("Turning")]
     [Tooltip("Maximum rotation speed in degrees per second.")]
     public float turnSpeed = 180f;
+    [Tooltip("Maximum spin caused by collisions, in degrees per second.")]
+    [Min(0f)] public float collisionTurnSpeed = 90f;
+    [Tooltip("How quickly unwanted spin slows down, in degrees per second squared.")]
+    [Min(0f)] public float collisionSpinDeceleration = 720f;
     [Header("Patrol")]
     [Tooltip("Movement speed in metres per second while unaware and patrolling.")]
     [Min(0f)] public float patrolSpeed = 1.5f;
@@ -198,6 +202,12 @@ public class EnemyMovement : MonoBehaviour
         preferredVelocity = Vector3.zero;
         debugHasWaypoint = false;
         if (rb.isKinematic) return;
+        // Clear residual physics spin before the motor requests its next controlled turn.
+        // Unity stores angular velocity in radians per second.
+        rb.maxAngularVelocity = Mathf.Max(0f, Mathf.Max(turnSpeed, collisionTurnSpeed)) * Mathf.Deg2Rad;
+        ClampCollisionSpin();
+        rb.angularVelocity = Vector3.MoveTowards(rb.angularVelocity, Vector3.zero,
+            Mathf.Max(0f, collisionSpinDeceleration) * Mathf.Deg2Rad * Time.fixedDeltaTime);
         if (RecoverNavMesh()) return;
         if (attack != null && attack.ShouldPauseMovement)
         {
@@ -770,6 +780,23 @@ public class EnemyMovement : MonoBehaviour
     }
 
     private static Vector3 Horizontal(Vector3 value) { value.y = 0f; return value; }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        ClampCollisionSpin();
+    }
+
+    private void OnCollisionStay(Collision collision)
+    {
+        ClampCollisionSpin();
+    }
+
+    private void ClampCollisionSpin()
+    {
+        if (!isActiveAndEnabled || rb == null || rb.isKinematic) return;
+        rb.angularVelocity = Vector3.ClampMagnitude(rb.angularVelocity,
+            Mathf.Max(0f, collisionTurnSpeed) * Mathf.Deg2Rad);
+    }
 
     private void TurnTowards(Vector3 direction)
     {

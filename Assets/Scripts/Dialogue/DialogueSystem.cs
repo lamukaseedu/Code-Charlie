@@ -10,6 +10,16 @@ public class DialogueSystem : MonoBehaviour
     [SerializeField] private TMP_Text textBox;
     [SerializeField] private GameObject player;
 
+    [Header("Text Timing")]
+    [Tooltip("Seconds between character reveals. Lower values scroll faster; 0 reveals the whole line immediately.")]
+    [Min(0f)]
+    [SerializeField] private float characterDelay = 0.08f;
+    [Tooltip("Seconds the completed line stays visible before advancing. Set to 0 to require the advance input. Dialogue Events can override this.")]
+    [Min(0f)]
+    [SerializeField] private float lineHoldDuration = 2f;
+
+    public float DefaultAutoAdvanceDelay => Mathf.Max(0f, lineHoldDuration);
+
     public struct LineVoice
     {
         public AudioSource Source;
@@ -31,11 +41,21 @@ public class DialogueSystem : MonoBehaviour
     private AudioSource activeVoiceSource;
     private bool isPlayingDialogue;
 
-    private const float ScrollDelay = 0.08f;
     private WaitForSeconds promptWaitTime = new WaitForSeconds(1f);
 
     private InputAction advanceDialogueAction;
     private bool enabledAdvanceDialogueAction;
+    private int lastAdvanceInputFrame = -1;
+
+    private bool TryConsumeAdvanceInput()
+    {
+        if (Time.timeScale <= 0f || lastAdvanceInputFrame == Time.frameCount ||
+            !advanceDialogueAction.WasPressedThisFrame())
+            return false;
+
+        lastAdvanceInputFrame = Time.frameCount;
+        return true;
+    }
 
     private void Awake()
     {
@@ -110,10 +130,9 @@ public class DialogueSystem : MonoBehaviour
             // Check input every frame, including between character reveals.
             float elapsed = 0f;
 
-            while (elapsed < ScrollDelay)
+            while (elapsed < characterDelay)
             {
-                if (Time.timeScale > 0f &&
-                    advanceDialogueAction.WasPressedThisFrame())
+                if (TryConsumeAdvanceInput())
                 {
                     textBox.text += line.Substring(character);
 
@@ -143,8 +162,7 @@ public class DialogueSystem : MonoBehaviour
 
             while (elapsed < autoAdvanceDelay)
             {
-                if (Time.timeScale > 0f &&
-                    advanceDialogueAction.WasPressedThisFrame())
+                if (TryConsumeAdvanceInput())
                 {
                     break;
                 }
@@ -160,8 +178,7 @@ public class DialogueSystem : MonoBehaviour
             textBox.text +=
                 $"   (Press {advanceDialogueAction.GetBindingDisplayString()} to Continue)";
 
-            while (Time.timeScale <= 0f ||
-                   !advanceDialogueAction.WasPressedThisFrame())
+            while (!TryConsumeAdvanceInput())
             {
                 yield return null;
             }
@@ -272,7 +289,7 @@ public class DialogueSystem : MonoBehaviour
         StartDialogue(new List<List<string>>
         {
             new List<string> { playerName + ": ", text }
-        }, null, 2f);
+        }, null, DefaultAutoAdvanceDelay);
     }
 
     public void StartDialogue(List<List<string>> script)
@@ -284,7 +301,7 @@ public class DialogueSystem : MonoBehaviour
         List<List<string>> script,
         System.Action onCompleted)
     {
-        StartDialogue(script, onCompleted, 0f);
+        StartDialogue(script, onCompleted, DefaultAutoAdvanceDelay);
     }
 
     public void StartDialogue(

@@ -33,7 +33,10 @@ public class DialogueEvent : MonoBehaviour
     [SerializeField] private bool eventTriggered = false;
     [SerializeField] private bool movementEnabled = true;
 
-    [Tooltip("Seconds to wait after each line finishes appearing before automatically advancing. Set to 0 to require the advance input.")]
+    [Tooltip("Use the Line Hold Duration configured on the Dialogue System.")]
+    [SerializeField] private bool useSystemLineHoldDuration = true;
+
+    [Tooltip("Used when Use System Line Hold Duration is disabled. Seconds to wait after each line finishes appearing before automatically advancing. Set to 0 to require the advance input.")]
     [Min(0f)]
     [SerializeField] private float autoAdvanceDelay = 0f;
 
@@ -177,7 +180,7 @@ public class DialogueEvent : MonoBehaviour
         dialogueSystem.StartDialogue(
             script,
             HandleDialogueEnded,
-            autoAdvanceDelay,
+            useSystemLineHoldDuration ? dialogueSystem.DefaultAutoAdvanceDelay : autoAdvanceDelay,
             movementEnabled,
             lineVoices
         );
