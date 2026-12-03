@@ -8,6 +8,7 @@ public class RestartCutscene : MonoBehaviour
     public VideoPlayer videoPlayer;
     public RawImage rawImage;
     public RenderTexture renderTexture;
+    public event System.Action Finished;
 
     void Awake()
     {
@@ -43,6 +44,7 @@ public class RestartCutscene : MonoBehaviour
     {
         vp.Stop();
         StartCoroutine(Extend());
+        Finished?.Invoke();
     }
 
     void ClearTexture()

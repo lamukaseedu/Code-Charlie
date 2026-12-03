@@ -11,6 +11,7 @@ public class WatchControl : MonoBehaviour
 {
     [SerializeField, Tooltip("Objects to hide while the watch is open.")]
     private GameObject[] objectsToHideWhileOpen;
+    [SerializeField] private CanvasGroup watchCanvasGroup;
 
     private readonly Dictionary<GameObject, bool> hiddenObjectStates = new Dictionary<GameObject, bool>();
     private PlayerInput playerInput;
@@ -39,6 +40,9 @@ public class WatchControl : MonoBehaviour
         watchAnimator = GetComponent<Animator>();
         toggleAction = playerInput.actions.FindAction("Watch/Toggle");
         lookAction = playerInput.actions["Look"];
+        if (watchCanvasGroup == null)
+            watchCanvasGroup = GetComponentInChildren<CanvasGroup>(true);
+        UpdateInventoryInteraction();
     }
 
     private void OnEnable()
@@ -48,6 +52,11 @@ public class WatchControl : MonoBehaviour
 
     private void OnDisable()
     {
+        if (watchCanvasGroup != null)
+        {
+            watchCanvasGroup.interactable = false;
+            watchCanvasGroup.blocksRaycasts = false;
+        }
         toggleAction?.Disable();
         if (IsOpenOrTransitioning)
         {
@@ -71,6 +80,19 @@ public class WatchControl : MonoBehaviour
                 watchAnimator.SetTrigger(ToggleTrigger);
             }
         }
+    }
+
+    private void LateUpdate()
+    {
+        UpdateInventoryInteraction();
+    }
+
+    private void UpdateInventoryInteraction()
+    {
+        if (watchCanvasGroup == null) return;
+        bool canInteract = isActiveAndEnabled && IsOpen && Time.timeScale > 0f;
+        watchCanvasGroup.interactable = canInteract;
+        watchCanvasGroup.blocksRaycasts = canInteract;
     }
 
     public void RequestClose()
