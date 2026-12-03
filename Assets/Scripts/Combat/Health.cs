@@ -5,10 +5,13 @@
  * Edited: 9/10/2026
  * Edited By: Savio Xavier
  * Edited: 10/20/2026
+ * Edited By: Shelton Joseph
+ * Edited 11/19/2026
  */
 
 using System;
 using UnityEngine;
+using System.Collections;
 using UnityEngine.Events;
 
 public interface IDamageable
@@ -25,6 +28,8 @@ public class Health : MonoBehaviour, IDamageable
     [SerializeField] private UnityEvent onDamaged;
     [SerializeField] private UnityEvent onDeath;
     [SerializeField] private UnityEvent<float> onHealthChanged;
+
+    [SerializeField] private Animator medkit;
 
     [Header("Damage Audio")]
     [SerializeField] private AudioSource damageAudioSource;
@@ -96,6 +101,16 @@ public class Health : MonoBehaviour, IDamageable
 
         currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
         onHealthChanged?.Invoke(HealthPercent);
+        if (medkit != null)
+        {
+            medkit.SetTrigger("heal");
+        }
+        StartCoroutine(HealCooldown());
+    }
+
+    private IEnumerator HealCooldown()
+    {
+        yield return new WaitForSeconds(1.5f);
     }
 
 
