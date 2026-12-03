@@ -2100,6 +2100,7 @@ GameObject:
   - component: {fileID: 795099615577554345}
   - component: {fileID: 4214510847209800167}
   - component: {fileID: 8118375363638057256}
+  - component: {fileID: 8200000000001001}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -2276,9 +2277,9 @@ MonoBehaviour:
   onDeath:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 0}
-        m_TargetAssemblyTypeName: SceneManager, Assembly-CSharp
-        m_MethodName: ResetScene
+      - m_Target: {fileID: 8200000000001001}
+        m_TargetAssemblyTypeName: PlayerDeathSequence, Assembly-CSharp
+        m_MethodName: BeginDeath
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -3904,3 +3905,22 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 813ebffbaf175f545bc4f82b0dc8a25b, type: 3}
   m_PrefabInstance: {fileID: 7848984088511993791}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &8200000000001001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4543756621194945030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7bda8b096784b9d8c965785298f630e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerDeathSequence
+  fallDuration: 1.1
+  sidewaysRoll: 85
+  fallenEyeHeight: 0.25
+  sidewaysDistance: 0.3
+  fadeDuration: 1
+  blackHoldDuration: 0.25
+  gameOverScene: Game Over

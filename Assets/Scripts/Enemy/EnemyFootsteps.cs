@@ -13,7 +13,7 @@ public class EnemyFootsteps : MonoBehaviour
 
     public void PlayFootstep()
     {
-        if (audioSource == null)
+        if (!isActiveAndEnabled || audioSource == null)
             return;
 
         AudioClip clip = SelectFootstepClip();

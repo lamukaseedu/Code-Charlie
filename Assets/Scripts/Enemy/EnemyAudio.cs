@@ -110,6 +110,7 @@ public class EnemyAudio : MonoBehaviour
 
     public void PlayAttack()
     {
+        if (!isActiveAndEnabled) return;
         GameAudio.PlayRandomOneShot(audioSource, attackClips);
     }
 

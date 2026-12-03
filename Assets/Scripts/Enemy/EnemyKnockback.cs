@@ -17,6 +17,7 @@ public class EnemyKnockback : MonoBehaviour, IKnockable
 
     public void KnockbackObject(Transform ExecutionSource)
     {
+        if (!isActiveAndEnabled) return;
         Vector3 dir = ((transform.position - ExecutionSource.transform.position).normalized);
         rb.linearVelocity = new Vector3(0, 0, 0);
         rb.AddForce(dir * thrust, ForceMode.Impulse);

@@ -245,6 +245,7 @@ GameObject:
   - component: {fileID: 6878201681871514478}
   - component: {fileID: 5569071747454276976}
   - component: {fileID: 9087113263797671080}
+  - component: {fileID: 8200000000002001}
   m_Layer: 0
   m_Name: Chuck
   m_TagString: Enemy
@@ -282,7 +283,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
   maxHealth: 15
-  destroyOnDeath: 1
+  destroyOnDeath: 0
   onDamaged:
     m_PersistentCalls:
       m_Calls: []
@@ -631,6 +632,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 0d88b94b202407b45997b4bee44f3241, type: 3}
   - {fileID: 8300000, guid: d3fbd4c1049ede348a20c64d89be6817, type: 3}
   - {fileID: 8300000, guid: b71046dcc3e188b46881672acf5cc7a1, type: 3}
+  spottedVolume: 0.7
   globalSpottedCooldown: 10
   spatialBlend: 1
   minDistance: 1
@@ -720,3 +722,23 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 36005d064d454c04fba1e3a8f28c5da9, type: 3}
   - {fileID: 8300000, guid: b44f6fe90cdcca94b98b0feb684f84af, type: 3}
   - {fileID: 8300000, guid: c27a77a1452078c4ca68685352639dc8, type: 3}
+--- !u!114 &8200000000002001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8293814990566232284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6d4af9e9afc4aa9a784107a12a87352, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDeathSequence
+  animator: {fileID: 6789653666768907655}
+  deathPoseDuration: 0.75
+  spriteHeightOffset: -0.2
+  darkenDuration: 0.6
+  fadeDuration: 1.2
+  environmentLayers:
+    serializedVersion: 2
+    m_Bits: 64

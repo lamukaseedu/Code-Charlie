@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 900624321760557857}
   - component: {fileID: 5339712009850973072}
   - component: {fileID: 5845764158377419544}
+  - component: {fileID: 8200000000002001}
   m_Layer: 0
   m_Name: TestEnemyObject3D
   m_TagString: Enemy
@@ -59,7 +60,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Health
   maxHealth: 30
-  destroyOnDeath: 1
+  destroyOnDeath: 0
   onDamaged:
     m_PersistentCalls:
       m_Calls: []
@@ -408,6 +409,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 0d88b94b202407b45997b4bee44f3241, type: 3}
   - {fileID: 8300000, guid: d3fbd4c1049ede348a20c64d89be6817, type: 3}
   - {fileID: 8300000, guid: b71046dcc3e188b46881672acf5cc7a1, type: 3}
+  spottedVolume: 0.7
   globalSpottedCooldown: 10
   spatialBlend: 1
   minDistance: 1
@@ -497,6 +499,26 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 36005d064d454c04fba1e3a8f28c5da9, type: 3}
   - {fileID: 8300000, guid: b44f6fe90cdcca94b98b0feb684f84af, type: 3}
   - {fileID: 8300000, guid: c27a77a1452078c4ca68685352639dc8, type: 3}
+--- !u!114 &8200000000002001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 636542431000081747}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6d4af9e9afc4aa9a784107a12a87352, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyDeathSequence
+  animator: {fileID: 3853882972178548672}
+  deathPoseDuration: 0.75
+  spriteHeightOffset: -0.3
+  darkenDuration: 0.6
+  fadeDuration: 1.2
+  environmentLayers:
+    serializedVersion: 2
+    m_Bits: 64
 --- !u!1 &961452922116546634
 GameObject:
   m_ObjectHideFlags: 0
