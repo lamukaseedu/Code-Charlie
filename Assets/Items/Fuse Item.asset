@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2eb98213889f2b45b07654e44c760ed, type: 3}
+  m_Name: Fuse Item
+  m_EditorClassIdentifier: Assembly-CSharp::Item
+  itemName: Fuse
+  inventoryIcon: {fileID: 0}
+  prefab: {fileID: 7303700427411677659, guid: b2dec6895567abd47a499ff7ac1453cf, type: 3}
+  worldPickupPrefab: {fileID: 7303700427411677659, guid: 80fbc23590c0b684aa6e7491b4e85d5e, type: 3}
+  stackable: 0
+  maxStackSize: 1
+  controls:
+  - 'RMB: Throw'
+  - 'Q: Drop'
