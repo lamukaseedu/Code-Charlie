@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 5887381878316740304}
   - component: {fileID: 3305974531313105829}
   - component: {fileID: -2887574715155392525}
+  - component: {fileID: -6082392934469456845}
   m_Layer: 10
   m_Name: Keycard PICKUP
   m_TagString: Untagged
@@ -295,7 +296,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::throwItemAudio
   impactClips:
   - {fileID: 8300000, guid: b104e7d19437f5742a6b574d4a2f3ad9, type: 3}
+  minimumImpactSpeed: 3
+  impactCooldown: 1
   spatialBlend: 1
   minDistance: 1
   maxDistance: 20
   objectCollider: {fileID: 5887381878316740304}
+--- !u!114 &-6082392934469456845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7303700427411677659}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53b708fef3aa8ca42b7ba339c0590c30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemPickupGlow
+  glowPrefab: {fileID: 4357597849098911804, guid: f71eafa0ea962564087c636290e48bb0, type: 3}
+  localOffset: {x: 0, y: 0, z: 0}
+  localRotation: {x: 0, y: 0, z: 0}
+  localScale: {x: 1, y: 1, z: 1}

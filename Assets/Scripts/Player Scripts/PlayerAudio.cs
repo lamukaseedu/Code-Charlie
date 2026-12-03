@@ -6,15 +6,19 @@
  */
 
 using UnityEngine;
+using System.Collections.Generic;
 
 [RequireComponent(typeof(AudioSource))]
 public class PlayerAudio : MonoBehaviour
 {
     [Header("Clips")]
-    [SerializeField] private AudioClip footstepLoop;
+    [Tooltip("One step per clip. Plays in list order, then starts again. Empty entries are skipped.")]
+    [SerializeField] private List<AudioClip> footstepClips = new List<AudioClip>();
     [SerializeField] private AudioClip damageClip;
 
     [Header("Footsteps")]
+    [Tooltip("Automatically found on a child camera when left empty.")]
+    [SerializeField] private PlayerViewBobbing viewBobbing;
     [SerializeField] private float walkPitch = 1f;
     [SerializeField] private float sprintPitch = 1.2f;
     [Tooltip("Crouching footstep volume relative to walking. 0.5 means 50%.")]
@@ -28,6 +32,7 @@ public class PlayerAudio : MonoBehaviour
     private PlayerMovement movement;
     private CharacterController controller;
     private Health health;
+    private int nextFootstepIndex;
 
     private void Awake()
     {
@@ -39,12 +44,16 @@ public class PlayerAudio : MonoBehaviour
         footstepSource = gameObject.AddComponent<AudioSource>();
         footstepSource.playOnAwake = false;
         footstepSource.spatialBlend = 0f;
-        footstepSource.loop = true;
-        footstepSource.clip = footstepLoop;
+        footstepSource.loop = false;
+        footstepSource.outputAudioMixerGroup = oneShotSource.outputAudioMixerGroup;
 
         movement = GetComponent<PlayerMovement>();
         controller = GetComponent<CharacterController>();
         health = GetComponent<Health>();
+        if (viewBobbing == null)
+            viewBobbing = GetComponentInChildren<PlayerViewBobbing>(true);
+        if (viewBobbing == null)
+            Debug.LogWarning("PlayerAudio needs PlayerViewBobbing on a child camera for footsteps.", this);
         ApplySoundVolume();
     }
 
@@ -53,6 +62,9 @@ public class PlayerAudio : MonoBehaviour
         GameSettings.VolumesChanged += ApplySoundVolume;
         ApplySoundVolume();
 
+        if (viewBobbing != null)
+            viewBobbing.Stepped += PlayFootstep;
+
         if (health != null)
             health.OnDamaged.AddListener(PlayDamage);
     }
@@ -60,12 +72,15 @@ public class PlayerAudio : MonoBehaviour
     private void OnDisable()
     {
         GameSettings.VolumesChanged -= ApplySoundVolume;
+        if (viewBobbing != null)
+            viewBobbing.Stepped -= PlayFootstep;
 
         if (health != null)
             health.OnDamaged.RemoveListener(PlayDamage);
 
-        if (footstepSource != null && footstepSource.isPlaying)
-            footstepSource.Pause();
+        if (footstepSource != null)
+            footstepSource.Stop();
+        footstepGain = 0f;
     }
 
     private void Update()
@@ -73,11 +88,12 @@ public class PlayerAudio : MonoBehaviour
         bool gamePaused = Time.timeScale <= 0f;
         bool shouldPlay =
             !gamePaused &&
-            footstepLoop != null &&
             movement != null &&
+            movement.isActiveAndEnabled &&
             movement.CheckMovement() &&
             controller != null &&
-            controller.isGrounded;
+            controller.isGrounded &&
+            new Vector2(controller.velocity.x, controller.velocity.z).sqrMagnitude > 0.01f;
 
         if (shouldPlay)
         {
@@ -96,10 +112,28 @@ public class PlayerAudio : MonoBehaviour
 
         ApplyFootstepVolume();
 
-        if (shouldPlay && !footstepSource.isPlaying)
-            footstepSource.Play();
-        else if (footstepGain <= 0f && footstepSource.isPlaying)
-            footstepSource.Pause();
+        if (footstepGain <= 0f && footstepSource.isPlaying)
+            footstepSource.Stop();
+    }
+
+    private void PlayFootstep()
+    {
+        if (!isActiveAndEnabled || Time.timeScale <= 0f) return;
+
+        AudioClip clip = null;
+        for (int i = 0; i < footstepClips.Count; i++)
+        {
+            nextFootstepIndex %= footstepClips.Count;
+            clip = footstepClips[nextFootstepIndex];
+            nextFootstepIndex = (nextFootstepIndex + 1) % footstepClips.Count;
+            if (clip != null) break;
+        }
+        if (clip == null) return;
+
+        footstepGain = 1f;
+        footstepSource.pitch = movement != null && movement.IsSprinting ? sprintPitch : walkPitch;
+        ApplyFootstepVolume();
+        footstepSource.PlayOneShot(clip);
     }
 
     private void PlayDamage()
